@@ -278,5 +278,41 @@ class TextoDosErros(CenarioDeEntrega):
         self.assertEqual(erros[0].campo, "y" * 40 + "...")
 
 
+class SanitizacaoDaMensagem(CenarioDeEntrega):
+    """A limpeza vale no `Erro.mensagem`, não só no `texto_dos_erros`.
+    The cleaning holds in `Erro.mensagem`, not only in `texto_dos_erros`."""
+
+    def assertLimpa(self, mensagem):
+        self.assertNotIn("\x1b", mensagem)
+        self.assertEqual(limpar(mensagem), mensagem)
+
+    def test_status_com_escape_e_100_caracteres_sai_cortado_em_60(self):
+        erros = self.assertCampos(do_executor(status="\x1b[31m" + "x" * 100), ["status"])
+        mensagem = erros[0].mensagem
+        self.assertLimpa(mensagem)
+        self.assertIn('"' + "x" * 60 + '..."', mensagem)
+        self.assertNotIn("x" * 61, mensagem)
+
+    def test_chave_json_repetida_com_escape(self):
+        corpo = '{"a\\u001b[31mb": 1, "a\\u001b[31mb": 2}'
+        erros = self.assertBrutoRecusado(corpo, "json")
+        self.assertLimpa(erros[0].mensagem)
+        self.assertIn("chave repetida: ab", erros[0].mensagem)
+
+    def test_pedido_com_chave_extra_com_escape(self):
+        self.md(".orquestra/pedido-1.md")
+        pedido = {"agente": "pesquisador", "detalhes": ".orquestra/pedido-1.md", "\x1b[31mx": 1}
+        erros = self.assertCampos(do_executor(pedidos=[pedido]), ["pedidos[0]"])
+        self.assertLimpa(erros[0].mensagem)
+        self.assertIn("'x'", erros[0].mensagem)
+
+    def test_texto_dos_erros_com_escape_e_quebra_no_meio_da_linha(self):
+        texto = entrega.texto_dos_erros([entrega.Erro("status", "a\x1b[31mb\nc")])
+        self.assertNotIn("\x1b", texto)
+        linhas = texto.splitlines()
+        self.assertEqual(len(linhas), 3)
+        self.assertEqual(linhas[1], "campo status: abc")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -46,6 +46,25 @@ class LimparComoOMotor(unittest.TestCase):
     def test_texto_vazio(self):
         self.assertEqual(limpar(""), "")
 
+    def test_u009f_e_removido(self):
+        """U+009F é o limite de cima do intervalo C1; sem ele a mutação passaria.
+        U+009F is the upper bound of the C1 range; without it the mutation would survive."""
+        self.assertEqual(limpar("a\u009fb"), "ab")
+
+    def test_todo_o_intervalo_c1_e_removido(self):
+        """U+009B e U+009D abrem sequências (CSI e OSC) e têm caso próprio acima.
+        U+009B and U+009D open sequences (CSI and OSC) and have their own cases above."""
+        for codigo in range(0x80, 0xA0):
+            if codigo in (0x9B, 0x9D):
+                continue
+            with self.subTest(codigo=f"U+{codigo:04X}"):
+                self.assertEqual(limpar("a" + chr(codigo) + "\u00e7"), "a\u00e7")
+
+    def test_vizinhos_do_intervalo_ficam(self):
+        """~ (U+007E) vem antes do DEL e U+00A0 (espaço sem quebra) vem depois do C1.
+        ~ (U+007E) comes before DEL and U+00A0 (no-break space) comes after C1."""
+        self.assertEqual(limpar("~\u00a0"), "~\u00a0")
+
 
 class LinhaSegura(unittest.TestCase):
     """Uma linha só, sem controle, com limite de pontos de código.

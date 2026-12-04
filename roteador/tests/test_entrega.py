@@ -8,6 +8,7 @@ A valid delivery for each node type passes; every field rule has a failing case,
 checking the error's field. File, JSON and messages live in `test_entrega_arquivo.py`.
 """
 import json
+import os
 import unittest
 
 from roteador.tests.apoio import PODE_CRIAR_LINK
@@ -162,6 +163,37 @@ class Resumo(CenarioDeEntrega):
 
 
 class Detalhes(CenarioDeEntrega):
+    def criar_alvo(self, caminho):
+        """Cria o arquivo-alvo, para a recusa vir da regra e não de "não existe".
+        No Windows, nome que o sistema não aceita pula só a criação.
+        Creates the target file, so the refusal comes from the rule, not "does not exist".
+        On Windows, a name the system rejects skips only the creation."""
+        destino = self.worktree / caminho
+        try:
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text("x", encoding="utf-8")
+        except OSError:
+            if os.name != "nt":
+                raise
+            return False
+        return True
+
+    def test_cada_regra_textual_do_caminho_tem_prova_propria(self):
+        casos = {
+            "barra invertida": (".orquestra/..\\fora.md", "barra invertida"),
+            "dois-pontos": (".orquestra/x:y.md", "dois-pontos"),
+            "fora de .orquestra": ("docs/x.md", "deve ficar em .orquestra/"),
+            "sem .md": (".orquestra/x.txt", "terminar em .md"),
+            "201 caracteres": (".orquestra/" + "a" * 187 + ".md", "mais de 200 caracteres"),
+        }
+        for nome, (caminho, trecho) in casos.items():
+            with self.subTest(caso=nome):
+                criado = self.criar_alvo(caminho)
+                if os.name != "nt":
+                    self.assertTrue(criado and (self.worktree / caminho).is_file(), "alvo nao criado")
+                erros = self.assertCampos(do_executor(detalhes=caminho), ["detalhes"])
+                self.assertIn(trecho, erros[0].mensagem)
+
     def test_obrigatorio_em_bloqueado_e_precisa_de_voce(self):
         for status in ("bloqueado", "precisa_de_voce"):
             for detalhes in (None, "ausente"):
