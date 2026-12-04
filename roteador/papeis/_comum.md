@@ -21,7 +21,7 @@ Você é um agente do grafo de uma issue. Quem coordena o grafo é o roteador, u
 ```
 
 - `status`: `concluido` ou `bloqueado` (executor e integrador); `aprovado` ou `reprovado` (conferência do QA, Code Reviewer e Segurança); `concluido` (os demais). Em qualquer nó, `precisa_de_voce`.
-- `resumo`: uma linha de até 200 caracteres, sem quebra de linha nem tabulação.
+- `resumo`: uma linha de até 200 caracteres, sem quebra de linha, tabulação nem caractere invisível.
 - `detalhes`: obrigatório com `bloqueado`, `reprovado` e `precisa_de_voce`. É o caminho de um `.md` em `.orquestra/`, sem `..`, `\`, `:` nem link simbólico, de até 256 KiB.
 - `devolver_para`: só com `reprovado` (e então obrigatório), com as tarefas `T-xxx` do plano a refazer. Nos outros status, vazio.
 - `pedidos`: até 2, um por agente, só os que o seu nó permite: `{"agente": "pesquisador" ou "depurador", "detalhes": "<.md com o pedido>"}`.

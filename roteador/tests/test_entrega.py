@@ -21,6 +21,12 @@ SEM_LINK = unittest.skipUnless(
     PODE_CRIAR_LINK,
     "criar link simbolico exige privilegio neste sistema / creating symlinks needs a privilege here",
 )
+# Categoria Cf: U+202E (inverte a direção), U+2066 a U+2069 (isolados), U+200B, U+FEFF e afins.
+# Category Cf: U+202E (flips direction), U+2066 to U+2069 (isolates), U+200B, U+FEFF and the like.
+INVISIVEIS = (
+    0x202E, 0x2066, 0x2067, 0x2068, 0x2069, 0x200B, 0xFEFF, 0x200E, 0x200F, 0x200D,
+    0x2060, 0x00AD, 0x061C, 0xE0041,
+)
 PEDIDO = ".orquestra/pedido-1.md"
 PEDIDO_2 = ".orquestra/pedido-2.md"
 
@@ -161,6 +167,19 @@ class Resumo(CenarioDeEntrega):
             with self.subTest(caso=nome):
                 self.assertCampos(do_executor(resumo=valor), ["resumo"])
 
+    def test_resumo_com_caractere_invisivel(self):
+        """Categoria Unicode Cf: inverte a direção do texto ou não aparece no terminal.
+        Unicode category Cf: flips the text direction or does not show in the terminal."""
+        for codigo in INVISIVEIS:
+            with self.subTest(codigo=f"U+{codigo:04X}"):
+                erros = self.assertCampos(do_executor(resumo="a" + chr(codigo) + "b"), ["resumo"])
+                self.assertIn("caractere invisivel", erros[0].mensagem)
+
+    def test_resumo_visivel_com_acento_seta_e_espaco_sem_quebra_vale(self):
+        """A regra do Cf não pode pegar texto comum em português.
+        The Cf rule must not catch ordinary Portuguese text."""
+        self.assertValida(do_executor(resumo="Validação e conferência ok → pronto\u00a0agora"))
+
 
 class Detalhes(CenarioDeEntrega):
     def criar_alvo(self, caminho):
@@ -193,6 +212,14 @@ class Detalhes(CenarioDeEntrega):
                     self.assertTrue(criado and (self.worktree / caminho).is_file(), "alvo nao criado")
                 erros = self.assertCampos(do_executor(detalhes=caminho), ["detalhes"])
                 self.assertIn(trecho, erros[0].mensagem)
+
+    def test_caminho_com_caractere_invisivel_mesmo_com_o_alvo_no_disco(self):
+        for codigo in INVISIVEIS:
+            with self.subTest(codigo=f"U+{codigo:04X}"):
+                caminho = ".orquestra/x" + chr(codigo) + ".md"
+                self.criar_alvo(caminho)
+                erros = self.assertCampos(do_executor(detalhes=caminho), ["detalhes"])
+                self.assertIn("caractere invisivel", erros[0].mensagem)
 
     def test_obrigatorio_em_bloqueado_e_precisa_de_voce(self):
         for status in ("bloqueado", "precisa_de_voce"):
@@ -367,6 +394,11 @@ class Pedidos(CenarioDeEntrega):
         for caminho in (".orquestra/../x.md", "/etc/x.md", ".orquestra/falta.md", ".orquestra/x.txt", None):
             with self.subTest(caminho=caminho):
                 self.recusa([{"agente": "pesquisador", "detalhes": caminho}], ["pedidos[0].detalhes"])
+
+    def test_detalhes_do_pedido_com_caractere_invisivel(self):
+        caminho = ".orquestra/pedido\u202e.md"
+        self.md(caminho)
+        self.recusa([{"agente": "pesquisador", "detalhes": caminho}], ["pedidos[0].detalhes"])
 
     def test_erro_no_detalhes_do_segundo_pedido_aponta_o_indice(self):
         pedidos = [

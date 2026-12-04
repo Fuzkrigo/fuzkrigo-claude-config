@@ -13,6 +13,7 @@ This module only reads and checks; `entrega.py` decides what the delivery means.
 import json
 import os
 import stat
+import unicodedata
 from pathlib import Path
 
 from roteador.catalogo import tem_controle as _tem_controle_do_catalogo
@@ -37,8 +38,19 @@ class Recusa(Exception):
 
 
 def tem_controle(texto):
-    """Controle, separador de linha ou surrogate solto / Control, line separator or lone surrogate."""
-    return _tem_controle_do_catalogo(texto) or SURROGATE_SOLTO.search(texto) is not None
+    """Controle, separador de linha, surrogate solto ou caractere invisível.
+    O invisível é a categoria Unicode Cf (U+202E, U+2066 a U+2069, U+200B, U+FEFF e afins):
+    inverte a direção do texto ou some no terminal, e `limpeza.py` (em paridade com o
+    motor) não o remove, então a entrega é que o recusa.
+    Control, line separator, lone surrogate or invisible character. The invisible one is
+    Unicode category Cf: it flips the text direction or vanishes in the terminal, and
+    `limpeza.py` (kept in parity with the engine) does not strip it, so the delivery
+    is what refuses it."""
+    return (
+        _tem_controle_do_catalogo(texto)
+        or SURROGATE_SOLTO.search(texto) is not None
+        or any(unicodedata.category(caractere) == "Cf" for caractere in texto)
+    )
 
 
 def _e_link(caminho, info):
@@ -162,7 +174,10 @@ def _problema_no_texto(valor):
     if len(valor) > LIMITE_DO_CAMINHO:
         return f"tem mais de {LIMITE_DO_CAMINHO} caracteres; use um caminho mais curto"
     if "\\" in valor or ":" in valor or tem_controle(valor):
-        return "nao pode ter barra invertida, dois-pontos nem caractere de controle; use / como separador"
+        return (
+            "nao pode ter barra invertida, dois-pontos, caractere de controle nem caractere "
+            "invisivel; use / como separador"
+        )
     if not valor.startswith(PASTA_ORQUESTRA + "/") or not valor.endswith(".md"):
         return "deve ficar em .orquestra/ e terminar em .md"
     if any(parte in {"", ".", ".."} for parte in valor.split("/")):

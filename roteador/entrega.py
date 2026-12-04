@@ -171,7 +171,10 @@ def _erros_de_resumo(dados):
     if not isinstance(valor, str):
         return [Erro("resumo", f"{_mostrar(valor)} deve ser texto de uma linha")]
     if tem_controle(valor):
-        mensagem = "tem caractere de controle (quebra de linha, tabulacao ou escape); escreva uma linha so"
+        mensagem = (
+            "tem caractere de controle ou caractere invisivel (quebra de linha, tabulacao, "
+            "escape, marca de direcao); escreva uma linha so, com texto visivel"
+        )
         return [Erro("resumo", mensagem)]
     tamanho = len(valor.strip())
     if tamanho == 0:
