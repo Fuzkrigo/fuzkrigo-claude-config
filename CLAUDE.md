@@ -82,7 +82,7 @@ Ao iniciar projeto novo ou refatoração grande, carregar `/iniciar-projeto`. Co
 | ------------------------------ | --------------------------------------------------------------------------------------- |
 | Skill - `/iniciar-projeto`     | Início de projeto novo ou refatoração grande (Bloco A); fechamento de milestone (Bloco C) |
 | Skill - `/fuzkrigo-spec-driven` | Toda feature nova, e sempre que a pergunta for "isso está provado?" (Bloco B)           |
-| Agente - `security-reviewer`   | C1 (revisão da milestone) ou feature sensível no Portão 2 — invocar via tool Agent       |
+| Agente - `security-reviewer`   | C1 (revisão da milestone) e Portão 2 de toda feature — invocar via tool Agent            |
 | Agente - `code-reviewer`       | Portão 2 do Bloco B (após o audit sair 0) ou pedido de review — invocar via tool Agent   |
 | Agente - `project-manager`     | A3 (provisionar GitHub/Linear) ou C3 (ritual de release) — invocar via tool Agent        |
 | Agente - `project-documentation` | A2 (Arquitetura), Portão 3 do Bloco B (Arquitetura, se a estrutura mudou) e C2 (demais documentos) — invocar via tool Agent |
@@ -172,7 +172,7 @@ Ativado quando minha mensagem começar com `#tarefa`. Persiste pelo resto da ses
 - **SNIPPETS CIRÚRGICOS**, não arquivos inteiros.
 - **95% COBERTURA GERAL, 98% EM LÓGICA DE NEGÓCIO, COM RAMOS; 80% DE MUTAÇÃO NA LÓGICA DE NEGÓCIO.**
 - **FUNÇÃO ≤ 50 LINHAS; ARQUIVOS ≤ 500 LINHAS.**
-- **SEGURANÇA É TRANSVERSAL:** invoque o agente `security-reviewer` em C1 e em feature sensível; achado aceito vira princípio verificável da constituição. Alertas de segurança crítica valem sempre, mesmo sem o agente ter sido chamado.
+- **SEGURANÇA É TRANSVERSAL:** invoque o agente `security-reviewer` em C1 e em toda feature; achado aceito vira princípio verificável da constituição. Alertas de segurança crítica valem sempre, mesmo sem o agente ter sido chamado.
 - **TODA ENTRADA EXTERNA É SUSPEITA. BACKEND VALIDA SEMPRE.**
 - **CÓDIGO DE IA É SUSPEITO POR PADRÃO**: leia, entenda, teste, audite.
 - **STACK ABERTA**: sugira alternativas quando fizer sentido técnico.
