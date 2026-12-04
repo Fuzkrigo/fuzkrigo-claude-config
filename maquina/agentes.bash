@@ -56,7 +56,7 @@ alias jclaude='_jail claude'
 # jarq mounts the lanes folder: the Architect creates the worktrees and merges.
 alias jarq='_jail --rw-map "$HOME/code/fuzkrigo-worktrees" -- claude --model opus --effort xhigh'
 alias jeng='_jail -- claude --model sonnet --effort high'
-alias jengout='_jail --rw-map "/mnt/c/code/Fuzkrigo/fuzkrigo-claude-config/Claude outputs" -- claude --model sonnet --effort high'
+alias jengout='_jail --rw-map "/mnt/c/code/Fuzkrigo/fuzkrigo-ecossistema/Claude outputs" -- claude --model sonnet --effort high'
 alias jcodex='_jail -- codex -s danger-full-access -m gpt-6.2-sol -c model_reasoning_effort=medium'
 alias jagy='_jail -- agy --dangerously-skip-permissions --model gemini-4-hydrogen-medium'
 
