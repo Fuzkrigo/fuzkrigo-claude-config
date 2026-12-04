@@ -18,7 +18,7 @@ O SDL não é um processo paralelo — ele se encaixa nos blocos da metodologia 
 | B — Especificar e Projetar | **Threat modeling (STRIDE)** — ver `references/threat-modeling.md`. Cada ameaça relevante vira critério de aceite observável ou princípio da constituição, nunca um lembrete solto. |
 | B — Executar | Escrever os testes de segurança primeiro (autorização/BOLA, input malicioso, falha fechada); depois validação de input, criptografia e menor privilégio no código. SAST no CI (ver `references/ia-seguranca.md`). |
 | B — Portão 1 (audit) | Os princípios `[DEVE]` são verificados mecanicamente a cada auditoria: violação quebra o gate, com arquivo e linha. Nunca "consertar" o princípio para passar. |
-| B — Portão 2 | Revisão por quem não escreveu o código (este agente) quando a feature toca autenticação, autorização, permissões, dinheiro ou dados pessoais. Achado aceito volta como princípio novo. |
+| B — Portão 2 | Revisão por quem não escreveu o código (este agente), em toda feature; o que a feature toca define a profundidade. Achado aceito volta como princípio novo. |
 | C1 — Revisão da milestone | Auditoria completa: OWASP Top 10, checklist LGPD, revisão manual e reavaliação da superfície de ataque acumulada. Código morto e dependências desatualizadas entram aqui. |
 
 ## As práticas centrais do SDL

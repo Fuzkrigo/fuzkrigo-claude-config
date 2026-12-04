@@ -27,18 +27,20 @@ sys.path.insert(0, str(MAQUINA_DIR.parent / "hooks"))
 from check_style_prohibitions import find_blocking_emoji  # noqa: E402
 
 EXCHANGE_FOLDER = "/mnt/c/code/Fuzkrigo/fuzkrigo-claude-config/Claude outputs"
-MAESTRI_FLAGS = [
-    "--env", "MAESTRI_CLI",
-    "--env", "MAESTRI_SOCKET",
-    "--env", "MAESTRI_WORKSPACE_ID",
-    "--env", "MAESTRI_TERMINAL_ID",
-    "--env", "TERM_PROGRAM",
-]
+# Ambiente de um terminal do Maestri; a caixa nao repassa nada disso.
+# Environment of a Maestri terminal; the jail passes none of it.
+MAESTRI_ENV = {
+    "MAESTRI_CLI": "/tmp/maestri-x/maestri",
+    "MAESTRI_SOCKET": "/tmp/maestri-x/sock",
+    "MAESTRI_WORKSPACE_ID": "ws-1",
+    "MAESTRI_TERMINAL_ID": "term-1",
+    "TERM_PROGRAM": "maestri",
+}
 CLAUDE_SONNET = ["claude", "--model", "sonnet", "--effort", "high"]
 
-# Atalho -> argumentos que o ai-jail deve receber, sem o Maestri. O jarq
+# Atalho -> argumentos que o ai-jail deve receber. O jarq
 # fica no teste, porque depende do HOME temporario.
-# Shortcut -> arguments ai-jail must receive, outside Maestri. jarq lives in
+# Shortcut -> arguments ai-jail must receive. jarq lives in
 # the test because it depends on the temporary HOME.
 SHORTCUTS = {
     "jclaude": ["claude"],
@@ -47,7 +49,7 @@ SHORTCUTS = {
     "jcodex": ["--", "codex", "-s", "danger-full-access",
                "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=medium"],
     "jagy": ["--", "agy", "--dangerously-skip-permissions",
-             "--model", "gemini-3.8-flash-medium"],
+             "--model", "gemini-4-hydrogen-medium"],
 }
 
 # Palavras que sugerem segredo; so valem fora de comentario.
@@ -193,27 +195,48 @@ class AgentesBashTest(ShellSandbox):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("--worktree", self.run_shortcut("jeng", cwd=lane))
 
-    def test_maestri_terminal_in_worktree_carries_both(self):
-        """No Maestri e na raiz do worktree: --worktree, as --env e o --rw-map.
-        Inside Maestri at the worktree root: --worktree, the --env and the --rw-map."""
-        _, worktree = self.make_worktree()
-        args = self.run_shortcut("jeng", {"MAESTRI_SOCKET": "/tmp/maestri-x/sock"}, cwd=worktree)
-        self.assertEqual(
-            args,
-            ["--worktree"] + MAESTRI_FLAGS + ["--rw-map", "/tmp/maestri-x", "--"] + CLAUDE_SONNET,
-        )
+    def test_maestri_variables_never_reach_the_jail(self):
+        """Com o ambiente do Maestri definido, jeng chama o ai-jail sem --env nem --rw-map.
+        With the Maestri environment set, jeng calls ai-jail with no --env or --rw-map."""
+        args = self.run_shortcut("jeng", MAESTRI_ENV)
+        self.assertEqual(args, ["--"] + CLAUDE_SONNET)
 
-    def test_maestri_terminal_passes_variables_and_socket_folder(self):
-        """Com MAESTRI_SOCKET, jeng traz as cinco --env e o --rw-map antes do --.
-        With MAESTRI_SOCKET, jeng carries the five --env and the --rw-map before --."""
-        args = self.run_shortcut("jeng", {"MAESTRI_SOCKET": "/tmp/maestri-x/sock"})
-        self.assertEqual(args, MAESTRI_FLAGS + ["--rw-map", "/tmp/maestri-x", "--"] + CLAUDE_SONNET)
+    def test_maestri_variables_in_worktree_leave_only_worktree_flag(self):
+        """No Maestri e na raiz do worktree, so o --worktree sobra.
+        Inside Maestri at the worktree root, only --worktree remains."""
+        _, worktree = self.make_worktree()
+        args = self.run_shortcut("jeng", MAESTRI_ENV, cwd=worktree)
+        self.assertEqual(args, ["--worktree", "--"] + CLAUDE_SONNET)
 
     def test_without_maestri_no_extra_flags(self):
-        """Sem MAESTRI_SOCKET nao sobra --env nem --rw-map / Without MAESTRI_SOCKET no --env or --rw-map remains."""
+        """Sem o ambiente do Maestri nao sobra --env nem --rw-map / Without the Maestri environment no --env or --rw-map remains."""
         args = self.run_shortcut("jeng")
         self.assertNotIn("--env", args)
         self.assertNotIn("--rw-map", args)
+
+    def test_bar_off_creates_flag_file_even_without_claude_folder(self):
+        """barra-desliga cria o arquivo-sinal, e a pasta ~/.claude se faltar.
+        barra-desliga creates the flag file, and ~/.claude if it is missing."""
+        flag = self.home / ".claude" / "statusline.off"
+        for attempt in ("first", "again"):
+            with self.subTest(attempt=attempt):
+                proc = self.run_bash("barra-desliga")
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
+                self.assertTrue(flag.is_file())
+
+    def test_bar_on_removes_flag_file(self):
+        """barra-liga apaga o arquivo-sinal / barra-liga removes the flag file."""
+        flag = self.home / ".claude" / "statusline.off"
+        flag.parent.mkdir()
+        flag.touch()
+        proc = self.run_bash("barra-liga")
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
+        self.assertFalse(flag.exists())
+
+    def test_bar_on_without_flag_file_is_silent(self):
+        """barra-liga sem o arquivo nao da erro / barra-liga without the file does not fail."""
+        proc = self.run_bash("barra-liga")
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
 
 
 class ConfigFilesTest(unittest.TestCase):
@@ -225,7 +248,7 @@ class ConfigFilesTest(unittest.TestCase):
     def test_ai_jail_config_values(self):
         """ro_maps e allow_hosts exatos / Exact ro_maps and allow_hosts."""
         config = self.load_toml("ai-jail-config.toml")
-        self.assertEqual(config["ro_maps"], ["__HOME__/.maestri", "__HOME__/.config/git"])
+        self.assertEqual(config["ro_maps"], ["__HOME__/.config/git"])
         self.assertEqual(
             config["commands"]["claude"]["allow_hosts"],
             ["mcp-proxy.anthropic.com", "platform.claude.com"],

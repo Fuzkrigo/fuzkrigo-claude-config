@@ -116,7 +116,7 @@ BLOCO A - abertura do projeto (uma vez)
 BLOCO B - ciclo de feature (repete a cada etapa)
    Especificar -> Projetar -> Tarefas -> Plano -> Executar
    Portao 1  audit --ci --feature <f> = 0   (a maquina prova)
-   Portao 2  code-reviewer -> docstrings-manager -> security (se sensivel)
+   Portao 2  code-reviewer -> docstrings-manager -> security-reviewer
    Portao 3  PR, merge, CHECKLIST atualizado
 
 BLOCO C - fechamento de milestone
@@ -555,12 +555,11 @@ Com o audit em zero, entram os especialistas, nesta ordem:
 
 1. `code-reviewer` — SOLID, DRY, KISS, tamanho de função e arquivo, tratamento de erro.
 2. `docstrings-manager` — documenta o que ficou público, sem tocar em lógica.
-3. `security-reviewer` — só se a feature toca autenticação, permissão, dinheiro ou dado pessoal.
+3. `security-reviewer` — sempre, em toda feature; o que ela toca (autenticação, permissão, dinheiro, dado pessoal) define a profundidade da revisão.
 
 O portão é dimensionado ao tamanho da feature: em feature pequena (até três arquivos, sem lógica
 de negócio nova) o `code-reviewer` é opcional e o `docstrings-manager` só entra se nasceu algo
-público. O `security-reviewer` não segue essa regra — o gatilho dele é o que a feature toca, não
-o tamanho dela.
+público. O `security-reviewer` não segue essa regra: roda em toda feature, de qualquer tamanho.
 
 **Depois do `docstrings-manager`, rode o audit de novo.** Esse agente edita arquivos, inclusive os
 de teste; se um título anotado ou um nome `test_ac_001` mudar, a prova daquele critério some. O
