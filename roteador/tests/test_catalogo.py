@@ -7,11 +7,28 @@ The repository catalog must load with the 15 agents; every rule in the table has
 a case that fails, with the catalog written to a temporary directory.
 """
 import dataclasses
+import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from roteador import catalogo
 from roteador.tests.apoio import RAIZ, dados_do_repositorio, montar_raiz
+
+
+
+def _pode_criar_link_simbolico():
+    """No Windows, criar link exige privilégio; sem ele o caso é pulado.
+    On Windows, creating a link needs a privilege; without it the case is skipped."""
+    with tempfile.TemporaryDirectory() as pasta:
+        try:
+            os.symlink(Path(pasta) / "alvo", Path(pasta) / "link")
+        except (OSError, NotImplementedError):
+            return False
+    return True
+
+
+PODE_CRIAR_LINK = _pode_criar_link_simbolico()
 
 CHAVES = {
     "orquestrador", "analista-spec", "arquiteto", "qa", "frontend", "backend",
@@ -292,6 +309,27 @@ class RegrasDoCatalogo(unittest.TestCase):
     def test_caminho_absoluto(self):
         self.agentes["qa"]["papel"] = f"{self.pasta}/roteador/papeis/qa.md"
         self.recusa("qa", "papel")
+
+    @unittest.skipUnless(
+        PODE_CRIAR_LINK,
+        "sem privilégio para criar link simbólico / no privilege to create symlinks",
+    )
+    def test_papel_que_e_link_simbolico_para_fora_da_raiz(self):
+        """O link existe e aponta para um arquivo real, mas fora da raiz.
+        The link exists and points to a real file, but outside the root."""
+        raiz = montar_raiz(self.pasta, self.dados)
+        with tempfile.TemporaryDirectory() as fora:
+            alvo = Path(fora) / "fora.md"
+            alvo.write_text("# fora da raiz / outside the root\n", encoding="utf-8")
+            link = raiz / self.agentes["qa"]["papel"]
+            link.unlink()
+            link.symlink_to(alvo)
+            with self.assertRaises(catalogo.CatalogoInvalido) as erro:
+                catalogo.carregar(raiz)
+        mensagem = str(erro.exception)
+        self.assertIn("'qa'", mensagem)
+        self.assertIn("'papel'", mensagem)
+        self.assertIn("link simbólico", mensagem)
 
     def test_caminho_com_barra_invertida(self):
         self.agentes["qa"]["papel"] = "roteador\\papeis\\qa.md"

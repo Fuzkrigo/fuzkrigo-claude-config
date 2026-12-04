@@ -118,8 +118,8 @@ class MontagemDoTexto(unittest.TestCase):
 
     def test_acentos_e_emoji_passam_inteiros(self):
         raiz, agente = self.monta("depurador")
-        escreve(raiz, agente.papel, "Atenção: ação 😀\n")
-        self.assertIn("Atenção: ação 😀", papel.texto_do_papel(agente, raiz))
+        escreve(raiz, agente.papel, "Atenção: ação \U0001F600\n")
+        self.assertIn("Atenção: ação \U0001F600", papel.texto_do_papel(agente, raiz))
 
     def test_arquivo_ausente_e_erro_claro(self):
         raiz, agente = self.monta("depurador")

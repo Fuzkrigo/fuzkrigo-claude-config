@@ -31,7 +31,7 @@ TEXTO_HOSTIL = "\n".join([
     "--começa com traço",
     "aspas 'simples' e \"duplas\", $HOME, ${HOME}, `id`, $(echo pwn), $((1+1))",
     "barra \\ invertida, \\n literal, \\\\ dupla, \\$HOME",
-    "tab\taqui, sino \x07, esc \x1b[0m, emoji 😀, acento ação",
+    "tab\taqui, sino \x07, esc \x1b[0m, emoji \U0001F600, acento ação",
     "curinga * ? [a-z], til ~, bang !!, ponto e vírgula ; rm -rf /, pipe | e & e > /tmp/x",
     "'\"$(cat /etc/passwd)\"'",
     "heredoc <<EOF e EOF",

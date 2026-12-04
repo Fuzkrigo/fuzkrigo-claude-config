@@ -182,7 +182,7 @@ ESCAPES_TOML = [
     "barra \\ invertida \\\\ dupla e \\n literal",
     'triplas """ e \'\'\'',
     "quebra\nde linha\r\ne tabulação\t",
-    "emoji 😀 e acento ação",
+    "emoji \U0001F600 e acento ação",
     "".join(chr(c) for c in range(0x00, 0x20)),
     "".join(chr(c) for c in range(0x7F, 0xA0)),
     "separador   e  ",
@@ -223,10 +223,10 @@ class PerfilDoCodex(Base):
                 self.assertEqual(tomllib.loads("x = " + literal)["x"], texto)
 
     def test_toml_em_uma_linha_sem_controle_e_com_unicode_literal(self):
-        literal = perfis.string_toml("a\nb\tc\x00d\x7fe\x85f 😀 ação")
+        literal = perfis.string_toml("a\nb\tc\x00d\x7fe\x85f \U0001F600 ação")
         self.assertTrue(literal.startswith('"') and literal.endswith('"'))
         self.assertFalse(any(ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 for c in literal))
-        self.assertIn("😀 ação", literal)
+        self.assertIn("\U0001F600 ação", literal)
 
     def test_arquivo_do_codex_e_a_string_toml_e_o_do_claude_e_o_texto(self):
         self.assertEqual(perfis.texto_para_arquivo(AGENTES["backend"], 'a"b'), '"a\\"b"')
