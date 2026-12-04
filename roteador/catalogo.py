@@ -93,14 +93,14 @@ def _lista_de_textos(chave, campo, valor):
     return tuple(valor)
 
 
-def _tem_controle(texto):
+def tem_controle(texto):
     """Caractere de controle ou separador de linha / Control character or line separator."""
     return any(unicodedata.category(c) in {"Cc", "Zl", "Zp"} for c in texto)
 
 
 def _nome(chave, valor):
     nome = _texto(chave, "nome", valor)
-    if not nome or len(nome) > TAMANHO_MAXIMO_DO_NOME or _tem_controle(nome):
+    if not nome or len(nome) > TAMANHO_MAXIMO_DO_NOME or tem_controle(nome):
         raise _erro(chave, "nome", f"de 1 a {TAMANHO_MAXIMO_DO_NOME} caracteres, sem controle")
     return nome
 
@@ -117,7 +117,7 @@ def _caminho(raiz, chave, campo, valor):
     """Caminho relativo, sem '..', de um arquivo que existe dentro da raiz.
     Relative path, without '..', of a file that exists inside the root."""
     texto = _texto(chave, campo, valor)
-    if not texto or "\\" in texto or _tem_controle(texto):
+    if not texto or "\\" in texto or tem_controle(texto):
         raise _erro(chave, campo, "caminho vazio, com barra invertida ou com controle")
     if texto.startswith("/") or PADRAO_DE_UNIDADE.match(texto):
         raise _erro(chave, campo, "caminho absoluto não vale; use caminho relativo à raiz")
