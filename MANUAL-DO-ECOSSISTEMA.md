@@ -774,7 +774,7 @@ py -3 -m unittest discover -s hooks/tests -v      # Windows
 python3 -m unittest discover -s hooks/tests -v    # Linux/WSL
 ```
 
-São 48 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
+São 50 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
 no PATH, e os três da status line e os cinco do lançador `run-python.sh` precisam do `bash`; sem
 eles, ficam pulados (skip), não reprovados. No WSL, sem `node` instalado no Linux, os três de
 paridade com o motor ficam pulados.
@@ -785,8 +785,8 @@ no shell que o Claude Code usa (`sh` no Linux, `bash` no Windows), e precisa des
 ou `python3` no PATH. O quarto, que prova por que a forma com `.` é proibida, roda só onde o `sh`
 não é bash (o dash do Ubuntu, por exemplo); no Windows e onde o `sh` é bash, fica pulado.
 
-A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 37 casos, rodada a partir
-da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 29 do
+A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 40 casos, rodada a partir
+da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 32 do
 `agentes.bash` (atalhos e `gitc`) usam o `git` e precisam do `bash`; sem o `bash`, ficam pulados.
 
 O catálogo e os perfis da Orquestração v2 (`roteador/`) ficam na suíte própria, com 121 casos, rodada
