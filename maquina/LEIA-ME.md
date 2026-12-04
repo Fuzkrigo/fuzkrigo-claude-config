@@ -53,6 +53,33 @@ Não troque para o `git` direto. Cada achado vem com o caminho do arquivo ou o n
 - Agente rodando ao mesmo tempo, que pode alterar o `.git/` entre a conferência e o comando.
 - Opção longa abreviada com valor separado (`--push-opt x`): o destino anunciado sai errado.
 
+## ai-jail 3.3.0: regras por projeto
+
+Desde 03/12, as regras de cada projeto ficam em `~/.config/ai-jail/projects/<pasta>-<hash>.toml`, e não mais no `.ai-jail` da pasta. Na primeira execução num projeto, o ai-jail importa o `.ai-jail` que encontrar e apaga o arquivo (aviso `AJ-MIG-002`).
+
+A caixa não enxerga as regras reais: dentro dela, `~/.config/ai-jail` é uma pasta vazia e temporária (conferido pelas montagens do processo em 04/12). Por isso um agente não consegue ler nem alterar a política do ai-jail.
+
+A linha `.ai-jail` do `gitignore-global` continua, para proteger repositórios abertos por versões antigas, que ainda criam o arquivo na pasta do projeto.
+
+## Atualizar as CLIs
+
+`claude update` e `codex update` rodam **fora da caixa**. Dentro dela a atualização automática falha, e isso é esperado. Depois de atualizar, confira com `claude --version`.
+
+## Barra de status do Claude
+
+O `statusline.sh` (na raiz do repositório, instalado em `~/.claude/statusline.sh`) some enquanto o arquivo-sinal `~/.claude/statusline.off` existir. Os atalhos do `agentes.bash`:
+
+| Atalho | O que faz |
+| --- | --- |
+| `barra-desliga` | Cria o arquivo-sinal (e a pasta `~/.claude`, se faltar) |
+| `barra-liga` | Apaga o arquivo-sinal; sem o arquivo, não faz nada |
+
+A barra reage na próxima mensagem da sessão aberta. A caixa monta `~/.claude` com escrita, então um agente também consegue criar ou apagar o arquivo-sinal; o efeito é só visual.
+
+## Maestri
+
+O Maestri fica fora da caixa por completo. A `_jail` não repassa o socket nem as variáveis dele (`MAESTRI_*` e `TERM_PROGRAM`), e o `ai-jail-config.toml` não monta `~/.maestri`. Motivo: em 27/11, com o socket repassado, um agente criou um terminal fora da caixa.
+
 ## Passos manuais
 
 O que não se automatiza:
