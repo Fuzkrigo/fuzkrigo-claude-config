@@ -36,16 +36,13 @@ _linked_worktree_root() {
   [ "$backlink" -ef .git ]
 }
 
-# Dentro de um terminal do Maestri, repassa as variaveis dele e monta a pasta do socket.
 # Na raiz de um worktree ligado, liga o suporte a worktree do ai-jail.
-# Inside a Maestri terminal, passes its variables through and mounts the socket folder.
 # At the root of a linked worktree, turns on ai-jail's worktree support.
 _jail() {
-  if [ -n "${MAESTRI_SOCKET:-}" ]; then
-    set -- --env MAESTRI_CLI --env MAESTRI_SOCKET --env MAESTRI_WORKSPACE_ID \
-      --env MAESTRI_TERMINAL_ID --env TERM_PROGRAM \
-      --rw-map "$(dirname "$MAESTRI_SOCKET")" "$@"
-  fi
+  # Nenhum agente recebe o canal de uma plataforma de terminais: em 27/11, com o
+  # socket do Maestri, um agente criou um terminal fora da caixa.
+  # No agent gets a terminal platform's channel: on Nov 27, with the Maestri
+  # socket, an agent created a terminal outside the jail.
   if _linked_worktree_root; then
     set -- --worktree "$@"
   fi
@@ -61,7 +58,7 @@ alias jarq='_jail --rw-map "$HOME/code/fuzkrigo-worktrees" -- claude --model opu
 alias jeng='_jail -- claude --model sonnet --effort high'
 alias jengout='_jail --rw-map "/mnt/c/code/Fuzkrigo/fuzkrigo-claude-config/Claude outputs" -- claude --model sonnet --effort high'
 alias jcodex='_jail -- codex -s danger-full-access -m gpt-6.2-sol -c model_reasoning_effort=medium'
-alias jagy='_jail -- agy --dangerously-skip-permissions --model gemini-3.8-flash-medium'
+alias jagy='_jail -- agy --dangerously-skip-permissions --model gemini-4-hydrogen-medium'
 
 # gitc ("git conferido"): para todo git ou gh rodado fora da caixa num
 # repositorio onde um agente trabalhou. Recusa o que o git executaria ou
