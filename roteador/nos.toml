@@ -1,0 +1,90 @@
+# Nós do grafo que recebem entrega de agente (briefing 2d-3, seção 1.2).
+# Nodes of the graph that receive an agent delivery (briefing 2d-3, section 1.2).
+#
+# Os nós que só o roteador executa (validação das faixas, junção, Gate, commits)
+# ficam de fora: não recebem entrega. Os pedidos são dados: o 2d-4 pode ajustá-los.
+# Nodes only the router runs (lane validation, join, Gate, commits) are left out:
+# they receive no delivery. Requests are data: 2d-4 may adjust them.
+#
+# agentes: quem entrega neste nó / who delivers at this node
+# status:  o que o nó aceita / what the node accepts
+# tarefa:  a entrega leva uma tarefa T-xxx? / does the delivery carry a T-xxx task?
+# pedidos: agentes que o nó pode pedir / agents the node may request
+
+[nos.spec]
+agentes = ["analista-spec"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador"]
+
+[nos.contrato]
+agentes = ["arquiteto"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador"]
+
+[nos.tarefas]
+agentes = ["orquestrador"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador", "depurador"]
+
+[nos.testes-aceite]
+agentes = ["qa"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador"]
+
+[nos.executor]
+agentes = ["frontend", "backend", "dados"]
+status = ["concluido", "bloqueado", "precisa_de_voce"]
+tarefa = true
+pedidos = ["pesquisador"]
+
+[nos.integracao]
+agentes = ["integrador"]
+status = ["concluido", "bloqueado", "precisa_de_voce"]
+tarefa = false
+pedidos = []
+
+[nos.conferencia]
+agentes = ["qa"]
+status = ["aprovado", "reprovado", "precisa_de_voce"]
+tarefa = false
+pedidos = []
+
+[nos.revisao]
+agentes = ["code-reviewer"]
+status = ["aprovado", "reprovado", "precisa_de_voce"]
+tarefa = false
+pedidos = []
+
+[nos.seguranca]
+agentes = ["seguranca"]
+status = ["aprovado", "reprovado", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador"]
+
+[nos.docstrings]
+agentes = ["docstrings"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = []
+
+[nos.documentacao]
+agentes = ["documentacao"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = ["pesquisador"]
+
+[nos.depuracao]
+agentes = ["depurador"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = true
+pedidos = ["pesquisador"]
+
+[nos.pesquisa]
+agentes = ["pesquisador"]
+status = ["concluido", "precisa_de_voce"]
+tarefa = false
+pedidos = []

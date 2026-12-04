@@ -194,6 +194,16 @@ class Detalhes(CenarioDeEntrega):
             with self.subTest(caso=nome):
                 self.assertCampos(do_executor(detalhes=valor), ["detalhes"])
 
+    def test_ponto_ponto_recusado_mesmo_quando_o_alvo_existe(self):
+        """Sem a regra do `..`, o caminho passaria pelo disco e escaparia da pasta.
+        Without the `..` rule, the path would pass through the disk and escape the folder."""
+        (self.worktree / ".orquestra").mkdir()
+        (self.worktree / "fora-da-pasta.md").write_text("x", encoding="utf-8")
+        (self.fora / "x.md").write_text("x", encoding="utf-8")
+        for caminho in (".orquestra/../fora-da-pasta.md", ".orquestra/../../fora/x.md"):
+            with self.subTest(caminho=caminho):
+                self.assertCampos(do_executor(detalhes=caminho), ["detalhes"])
+
     def test_caminho_de_200_caracteres_vale(self):
         caminho = ".orquestra/" + "a" * 186 + ".md"
         self.assertEqual(len(caminho), 200)
@@ -232,7 +242,8 @@ class DevolverPara(CenarioDeEntrega):
         self.md()
 
     def recusa(self, dados, plano=None):
-        esp = esperado(no="conferencia", agente="qa", tarefa=None, **({"plano": plano} if plano else {}))
+        extra = {} if plano is None else {"plano": plano}
+        esp = esperado(no="conferencia", agente="qa", tarefa=None, **extra)
         self.assertCampos(dados, ["devolver_para"], esp)
 
     def test_em_aprovado(self):
@@ -257,6 +268,12 @@ class DevolverPara(CenarioDeEntrega):
         for item in ("T-1", "t-001", "T-001 ", "x", 5, None, "T-001\n"):
             with self.subTest(item=item):
                 self.recusa(reprovada(devolver_para=[item]))
+
+    def test_digitos_nao_ascii_nao_formam_tarefa(self):
+        """Mesmo no plano, T- com dígitos árabes não casa o padrão ([0-9], não \\d).
+        Even in the plan, T- with Arabic digits does not match the pattern ([0-9], not \\d)."""
+        arabes = "T-\u0661\u0662\u0663"
+        self.recusa(reprovada(devolver_para=[arabes]), frozenset({"T-001", arabes}))
 
     def test_mais_de_50_itens(self):
         plano = frozenset(f"T-{n:03d}" for n in range(1, 61))

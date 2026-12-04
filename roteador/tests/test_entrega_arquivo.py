@@ -133,7 +133,8 @@ class LinksSimbolicosNaEntrega(CenarioDeEntrega):
     A link in place of a folder or file would make the router read outside the worktree."""
 
     def entrega_fora(self):
-        """Pasta fora da worktree, com uma entrega válida / Folder outside the worktree, with a valid delivery."""
+        """Pasta fora da worktree, com uma entrega válida.
+        Folder outside the worktree, with a valid delivery."""
         alvo = self.fora / ".orquestra" / "entregas"
         alvo.mkdir(parents=True)
         arquivo = alvo / entrega.caminho_entrega("executor", "backend", "T-012", 1).rsplit("/", 1)[1]

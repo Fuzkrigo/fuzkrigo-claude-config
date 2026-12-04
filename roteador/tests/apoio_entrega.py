@@ -50,9 +50,8 @@ def da_conferencia(**mudancas):
 
 def reprovada(**mudancas):
     """Conferência reprovada, com detalhes e devolver_para / Failed check, with details and give-back."""
-    return da_conferencia(
-        status="reprovado", detalhes=DETALHES, devolver_para=["T-001"], **mudancas,
-    )
+    base = {"status": "reprovado", "detalhes": DETALHES, "devolver_para": ["T-001"]}
+    return da_conferencia(**{**base, **mudancas})
 
 
 def esperado_da_conferencia():
@@ -127,7 +126,8 @@ class CenarioDeEntrega(unittest.TestCase):
         return validada
 
     def assertBrutoRecusado(self, conteudo, campo, esp=None):
-        """Conteúdo bruto recusado com um erro só, neste campo / Raw content refused with one error, in this field."""
+        """Conteúdo bruto recusado com um erro só, neste campo.
+        Raw content refused with one error, in this field."""
         esp = esp or esperado()
         self.gravar_bruto(conteudo, esp)
         validada, erros = entrega.ler_entrega(self.worktree, esp, NOS)
