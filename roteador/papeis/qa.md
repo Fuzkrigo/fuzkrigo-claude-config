@@ -24,6 +24,9 @@ Nunca enfraqueça, pule ou apague teste para a conferência passar.
 
 ## Entrega
 
-- `status`: `aprovado` ou `reprovado`.
+- `status`, por momento:
+  - momento 1 (testes de aceite): `concluido`, quando os testes vermelhos estão gravados;
+  - momento 2 (conferência): `aprovado` ou `reprovado`;
+  - nos dois momentos, `precisa_de_voce` quando você não consegue seguir sem uma decisão do usuário.
 - Reprovou: `devolver_para` lista as tarefas `T-xxx` que voltam, e o `.md` de detalhes diz, por tarefa, o que falhou e como reproduzir.
 - Cole no `.md` a saída dos comandos que você rodou. Sem saída colada, não há conferência.
