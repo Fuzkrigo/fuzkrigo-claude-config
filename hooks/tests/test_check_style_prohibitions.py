@@ -54,7 +54,7 @@ class StyleHookTest(unittest.TestCase):
         return decision(run_hook(HOOK, payload, env=self.env, python_flags=python_flags))
 
     def test_emoji_in_repository_folder_is_denied(self):
-        result = self.check("fuzkrigo-claude-config", "docs", "nota.md", content="ola " + EMOJI)
+        result = self.check("fuzkrigo-ecossistema", "docs", "nota.md", content="ola " + EMOJI)
         self.assertEqual(result, "deny")
 
     def test_emoji_in_user_claude_folder_is_denied(self):
@@ -66,7 +66,7 @@ class StyleHookTest(unittest.TestCase):
         self.assertEqual(result, "allow")
 
     def test_phrase_in_repository_folder_is_allowed(self):
-        result = self.check("fuzkrigo-claude-config", "README.md", content=FORBIDDEN_PHRASE)
+        result = self.check("fuzkrigo-ecossistema", "README.md", content=FORBIDDEN_PHRASE)
         self.assertEqual(result, "allow")
 
     def test_phrase_in_other_project_is_denied(self):
@@ -75,7 +75,13 @@ class StyleHookTest(unittest.TestCase):
 
     def test_phrase_in_similarly_named_folder_is_denied(self):
         # O nome da pasta tem de ser exato. / The folder name must be exact.
-        result = self.check("fuzkrigo-claude-config-old", "README.md", content=FORBIDDEN_PHRASE)
+        result = self.check("fuzkrigo-ecossistema-old", "README.md", content=FORBIDDEN_PHRASE)
+        self.assertEqual(result, "deny")
+
+    def test_phrase_in_former_repository_name_is_denied(self):
+        # O nome antigo deixou de ser excecao: a pasta so e reconhecida pelo
+        # nome atual. / The former name is no longer an exception.
+        result = self.check("fuzkrigo-claude-config", "README.md", content=FORBIDDEN_PHRASE)
         self.assertEqual(result, "deny")
 
     def test_phrase_in_user_claude_md_is_allowed(self):

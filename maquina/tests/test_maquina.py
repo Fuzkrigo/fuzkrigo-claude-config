@@ -26,7 +26,7 @@ from shell_sandbox import AGENTES, BASH, MAQUINA_DIR, ShellSandbox
 sys.path.insert(0, str(MAQUINA_DIR.parent / "hooks"))
 from check_style_prohibitions import find_blocking_emoji  # noqa: E402
 
-EXCHANGE_FOLDER = "/mnt/c/code/Fuzkrigo/fuzkrigo-claude-config/Claude outputs"
+EXCHANGE_FOLDER = "/mnt/c/code/Fuzkrigo/fuzkrigo-ecossistema/Claude outputs"
 # Ambiente de um terminal do Maestri; a caixa nao repassa nada disso.
 # Environment of a Maestri terminal; the jail passes none of it.
 MAESTRI_ENV = {
