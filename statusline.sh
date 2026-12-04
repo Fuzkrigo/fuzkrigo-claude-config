@@ -3,6 +3,10 @@ set -u
 INPUT="$(cat)"
 export INPUT_JSON="$INPUT"
 
+# Desligada enquanto o arquivo-sinal existir / Hidden while the flag file exists.
+# Um agente na caixa tambem grava em ~/.claude, mas o efeito e so visual. / An agent in the jail can also write to ~/.claude; the effect is only visual.
+[ -e "${HOME:-}/.claude/statusline.off" ] && exit 0
+
 # Terminal width for flex-spacer math. Honors STATUSLINE_COLS env override
 # (used by parity tests); otherwise tries tput, finally falls back to 80.
 STATUSLINE_COLS=${STATUSLINE_COLS:-$(tput cols 2>/dev/null || echo 80)}

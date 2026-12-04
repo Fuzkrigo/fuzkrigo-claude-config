@@ -60,6 +60,13 @@ alias jengout='_jail --rw-map "/mnt/c/code/Fuzkrigo/fuzkrigo-claude-config/Claud
 alias jcodex='_jail -- codex -s danger-full-access -m gpt-6.2-sol -c model_reasoning_effort=medium'
 alias jagy='_jail -- agy --dangerously-skip-permissions --model gemini-4-hydrogen-medium'
 
+# Barra de status do Claude: liga e desliga pelo arquivo-sinal que o statusline.sh
+# procura. O mkdir -p cobre uma home sem ~/.claude.
+# Claude status bar: on/off through the flag file statusline.sh looks for.
+# mkdir -p covers a home without ~/.claude.
+alias barra-desliga='mkdir -p "$HOME/.claude" && touch "$HOME/.claude/statusline.off"'
+alias barra-liga='rm -f "$HOME/.claude/statusline.off"'
+
 # gitc ("git conferido"): para todo git ou gh rodado fora da caixa num
 # repositorio onde um agente trabalhou. Recusa o que o git executaria ou
 # obedeceria a partir do que um agente pode ter escrito no .git.
