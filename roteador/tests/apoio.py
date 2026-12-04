@@ -44,6 +44,9 @@ def toml_de(dados):
         linhas.append(f"[agentes.{chave}]")
         linhas.extend(f"{campo} = {_valor_toml(valor)}" for campo, valor in agente.items())
         linhas.append("")
+    for bloco in dados:
+        if bloco != "agentes":
+            linhas.append(f"[{bloco}]")
     return "\n".join(linhas)
 
 
@@ -54,9 +57,9 @@ def _caminhos_citados(dados):
         for campo in CAMPOS_DE_CAMINHO:
             if isinstance(agente.get(campo), str):
                 yield agente[campo]
-        for anexo in agente.get("anexos", []):
-            if isinstance(anexo, str):
-                yield anexo
+        anexos = agente.get("anexos")
+        if isinstance(anexos, list):
+            yield from (anexo for anexo in anexos if isinstance(anexo, str))
 
 
 def montar_raiz(pasta, dados, ausentes=()):
@@ -71,6 +74,8 @@ def montar_raiz(pasta, dados, ausentes=()):
         if caminho in ausentes:
             continue
         alvo = Path(os.path.normpath(raiz / caminho))
+        if not caminho or alvo.is_dir():
+            continue
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text("# texto de teste / test text\n", encoding="utf-8", newline="\n")
     return raiz

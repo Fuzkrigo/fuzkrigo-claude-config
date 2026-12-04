@@ -1,0 +1,218 @@
+# Catalogo dos 15 agentes da Orquestracao v2 (desenho, secao 6). Os Conselhos ficam de fora.
+# Catalog of the 15 agents of Orchestration v2 (design, section 6). The Councils are out.
+#
+# Todos os caminhos sao relativos a raiz dos textos e validados por catalogo.py.
+# All paths are relative to the texts root and validated by catalogo.py.
+#
+# Papeis sem ferramenta de escrita nao existem: Code Reviewer e Seguranca precisam
+# gravar a entrega e o relatorio em .orquestra/, por isso levam Write. Quem garante
+# que eles nao alteram codigo e o roteador, pelo diff da etapa (I5, 2d-6), e nao a
+# lista de ferramentas. O mesmo vale para o Depurador, que so diagnostica.
+# Roles without a write tool do not exist: Code Reviewer and Security must write the
+# delivery and the report to .orquestra/, so they get Write. What guarantees they do
+# not change code is the router, through the step diff (I5, 2d-6), not the tool list.
+# The same goes for the Debugger, which only diagnoses.
+
+
+[agentes.orquestrador]
+nome = "Orquestrador"
+cli = "claude"
+modelo = "sonnet"
+esforco = "high"
+papel = "roteador/papeis/orquestrador.md"
+anexos = []
+ferramentas = ["Read", "Glob", "Grep", "Write", "Edit"]
+mcp = []
+web = false
+skills = []
+prazo_min = 20
+
+[agentes.analista-spec]
+nome = "Analista de Spec"
+cli = "claude"
+modelo = "sonnet"
+esforco = "high"
+papel = "roteador/papeis/analista-spec.md"
+anexos = []
+ferramentas = ["Read", "Glob", "Grep", "Write", "Edit"]
+mcp = []
+web = false
+skills = []
+prazo_min = 25
+
+[agentes.arquiteto]
+nome = "Arquiteto"
+cli = "claude"
+modelo = "opus"
+esforco = "max"
+papel = "roteador/papeis/arquiteto.md"
+anexos = ["PATTERNS.md"]
+ferramentas = ["Read", "Glob", "Grep", "Write", "Edit"]
+mcp = []
+web = false
+skills = []
+prazo_min = 30
+
+[agentes.qa]
+nome = "QA"
+cli = "claude"
+modelo = "sonnet"
+esforco = "high"
+papel = "roteador/papeis/qa.md"
+anexos = ["CODIGO.md"]
+ferramentas = ["Bash", "Read", "Edit", "Write", "Glob", "Grep"]
+mcp = []
+web = false
+skills = []
+prazo_min = 40
+
+[agentes.frontend]
+nome = "Frontend"
+cli = "codex"
+modelo = "gpt-6.2-sol"
+esforco = "medium"
+papel = "roteador/papeis/executor.md"
+anexos = ["CODIGO.md"]
+ferramentas = []
+mcp = []
+web = false
+skills = []
+faixa = "frontend"
+prazo_min = 45
+
+[agentes.backend]
+nome = "Backend"
+cli = "codex"
+modelo = "gpt-6.2-sol"
+esforco = "medium"
+papel = "roteador/papeis/executor.md"
+anexos = ["CODIGO.md"]
+ferramentas = []
+mcp = []
+web = false
+skills = []
+faixa = "backend"
+prazo_min = 45
+
+[agentes.dados]
+nome = "Dados"
+cli = "codex"
+modelo = "gpt-6.2-sol"
+esforco = "medium"
+papel = "roteador/papeis/executor.md"
+anexos = ["CODIGO.md"]
+ferramentas = []
+mcp = []
+web = false
+skills = []
+faixa = "dados"
+prazo_min = 45
+
+[agentes.code-reviewer]
+nome = "Code Reviewer"
+cli = "claude"
+modelo = "opus"
+esforco = "high"
+papel = "agents/code-reviewer.md"
+adendo = "roteador/papeis/adendos/code-reviewer.md"
+anexos = ["CODIGO.md"]
+ferramentas = ["Bash", "Read", "Glob", "Grep", "Write"]
+mcp = []
+web = false
+skills = []
+prazo_min = 25
+
+[agentes.seguranca]
+nome = "Segurança"
+cli = "claude"
+modelo = "opus"
+esforco = "high"
+papel = "agents/security-reviewer.md"
+adendo = "roteador/papeis/adendos/seguranca.md"
+anexos = []
+ferramentas = ["Bash", "Read", "Glob", "Grep", "Write"]
+mcp = []
+web = false
+skills = []
+prazo_min = 25
+
+[agentes.docstrings]
+nome = "Docstrings"
+cli = "agy"
+modelo = "gemini-4-hydrogen-medium"
+esforco = ""
+papel = "agents/docstrings-manager.md"
+adendo = "roteador/papeis/adendos/docstrings.md"
+anexos = []
+ferramentas = ["read_file", "edit_file", "write_file"]
+mcp = []
+web = false
+skills = []
+prazo_min = 25
+
+[agentes.documentacao]
+nome = "Documentação de projeto"
+cli = "claude"
+modelo = "sonnet"
+esforco = "high"
+papel = "agents/project-documentation.md"
+adendo = "roteador/papeis/adendos/documentacao.md"
+anexos = []
+ferramentas = ["Bash", "Read", "Edit", "Write", "Glob", "Grep"]
+mcp = []
+web = false
+skills = []
+prazo_min = 30
+
+[agentes.project-manager]
+nome = "Project Manager"
+cli = "claude"
+modelo = "sonnet"
+esforco = "medium"
+papel = "agents/project-manager.md"
+adendo = "roteador/papeis/adendos/project-manager.md"
+anexos = []
+ferramentas = ["Bash", "Read", "Edit", "Write", "Glob", "Grep"]
+mcp = ["linear"]
+web = false
+skills = []
+prazo_min = 30
+
+[agentes.integrador]
+nome = "Integrador"
+cli = "codex"
+modelo = "gpt-6.2-sol"
+esforco = "high"
+papel = "roteador/papeis/integrador.md"
+anexos = ["CODIGO.md"]
+ferramentas = []
+mcp = []
+web = false
+skills = []
+prazo_min = 30
+
+[agentes.depurador]
+nome = "Depurador"
+cli = "codex"
+modelo = "gpt-6.2-sol"
+esforco = "high"
+papel = "roteador/papeis/depurador.md"
+anexos = []
+ferramentas = []
+mcp = []
+web = false
+skills = []
+prazo_min = 30
+
+[agentes.pesquisador]
+nome = "Pesquisador"
+cli = "agy"
+modelo = "gemini-4-hydrogen-medium"
+esforco = ""
+papel = "roteador/papeis/pesquisador.md"
+anexos = []
+ferramentas = ["read_file", "write_file", "search_web"]
+mcp = []
+web = true
+skills = []
+prazo_min = 20
