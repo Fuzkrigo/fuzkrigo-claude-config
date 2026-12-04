@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 from hook_runner import REPO_ROOT
 
@@ -38,14 +39,15 @@ class StatusLineTest(unittest.TestCase):
         """Roda o script e devolve (texto sem cores, stderr). O HOME e sempre uma
         pasta temporaria, para o arquivo-sinal real do usuario nao interferir.
         Runs the script and returns (text without colors, stderr). HOME is always a
-        temporary folder, so the user's real flag file cannot interfere."""
+        temporary folder, so the user's real flag file cannot interfere. HOME goes in
+        POSIX form (C:/...), the one Git Bash accepts on Windows, as in test_maquina."""
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as home:
             if flag_file:
                 os.makedirs(os.path.join(home, ".claude"))
                 open(os.path.join(home, ".claude", "statusline.off"), "w").close()
             payload = dict(SESSION, workspace={"current_dir": folder}, **(extra or {}))
             env = {k: v for k, v in os.environ.items() if k != "LC_ALL"}
-            env.update({"LANG": "pt_BR.UTF-8", "LC_NUMERIC": "pt_BR.UTF-8", "HOME": home})
+            env.update({"LANG": "pt_BR.UTF-8", "LC_NUMERIC": "pt_BR.UTF-8", "HOME": Path(home).as_posix()})
             proc = subprocess.run(
                 [BASH, STATUSLINE], input=json.dumps(payload).encode("utf-8"),
                 capture_output=True, env=env, cwd=folder, timeout=60, check=False,
