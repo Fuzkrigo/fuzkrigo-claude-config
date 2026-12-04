@@ -789,11 +789,12 @@ A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 
 da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 32 do
 `agentes.bash` (atalhos e `gitc`) usam o `git` e precisam do `bash`; sem o `bash`, ficam pulados.
 
-O catálogo e os perfis da Orquestração v2 (`roteador/`) ficam na suíte própria, com 121 casos, rodada
+O catálogo, os perfis e o protocolo de entrega da Orquestração v2 (`roteador/`) ficam na suíte própria, com 255 casos, rodada
 a partir da raiz com `python3 -m unittest discover -s roteador/tests -t . -v` (`py -3` no Windows). O
 `-t .` é necessário porque a prova da linha de shell importa o `agentes.bash` e a base de testes da
 `maquina/`, e ela precisa do `bash`. O roteador ainda não roda (2d-4 em diante): por ora a pasta só
-traz o catálogo de agentes e a montagem do texto e da linha de comando de cada um.
+traz o catálogo de agentes, a montagem do texto e da linha de comando de cada um, e o protocolo de
+entrega (a limpeza de texto, os nós que recebem entrega e a leitura e validação do JSON do agente).
 `python3 -m roteador.linha <agente> ...` mostra a linha de um agente.
 
 No GitHub, o workflow `.github/workflows/testes.yml` roda as quatro suítes a cada push na `main` e
