@@ -774,7 +774,7 @@ py -3 -m unittest discover -s hooks/tests -v      # Windows
 python3 -m unittest discover -s hooks/tests -v    # Linux/WSL
 ```
 
-São 48 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
+São 50 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
 no PATH, e os três da status line e os cinco do lançador `run-python.sh` precisam do `bash`; sem
 eles, ficam pulados (skip), não reprovados. No WSL, sem `node` instalado no Linux, os três de
 paridade com o motor ficam pulados.
@@ -785,11 +785,18 @@ no shell que o Claude Code usa (`sh` no Linux, `bash` no Windows), e precisa des
 ou `python3` no PATH. O quarto, que prova por que a forma com `.` é proibida, roda só onde o `sh`
 não é bash (o dash do Ubuntu, por exemplo); no Windows e onde o `sh` é bash, fica pulado.
 
-A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 37 casos, rodada a partir
-da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 29 do
+A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 40 casos, rodada a partir
+da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 32 do
 `agentes.bash` (atalhos e `gitc`) usam o `git` e precisam do `bash`; sem o `bash`, ficam pulados.
 
-No GitHub, o workflow `.github/workflows/testes.yml` roda as três suítes a cada push na `main` e
+O catálogo e os perfis da Orquestração v2 (`roteador/`) ficam na suíte própria, com 121 casos, rodada
+a partir da raiz com `python3 -m unittest discover -s roteador/tests -t . -v` (`py -3` no Windows). O
+`-t .` é necessário porque a prova da linha de shell importa o `agentes.bash` e a base de testes da
+`maquina/`, e ela precisa do `bash`. O roteador ainda não roda (2d-4 em diante): por ora a pasta só
+traz o catálogo de agentes e a montagem do texto e da linha de comando de cada um.
+`python3 -m roteador.linha <agente> ...` mostra a linha de um agente.
+
+No GitHub, o workflow `.github/workflows/testes.yml` roda as quatro suítes a cada push na `main` e
 a cada pull request, em Linux e em Windows, com `node` e `bash` presentes, então nenhum caso fica
 pulado. Ele é o CI deste repositório e não se confunde com o `references/github/workflows/ci.yml`,
 que é o modelo copiado para cada projeto em A3.
