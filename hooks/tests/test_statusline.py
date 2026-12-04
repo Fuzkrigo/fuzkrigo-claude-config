@@ -34,13 +34,18 @@ SESSION = {
 
 @unittest.skipUnless(BASH, "bash nao esta no PATH / bash is not on PATH")
 class StatusLineTest(unittest.TestCase):
-    def render(self, extra=None):
-        """Roda o script e devolve (texto sem cores, stderr).
-        Runs the script and returns (text without colors, stderr)."""
-        with tempfile.TemporaryDirectory() as folder:
+    def render(self, extra=None, flag_file=False):
+        """Roda o script e devolve (texto sem cores, stderr). O HOME e sempre uma
+        pasta temporaria, para o arquivo-sinal real do usuario nao interferir.
+        Runs the script and returns (text without colors, stderr). HOME is always a
+        temporary folder, so the user's real flag file cannot interfere."""
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as home:
+            if flag_file:
+                os.makedirs(os.path.join(home, ".claude"))
+                open(os.path.join(home, ".claude", "statusline.off"), "w").close()
             payload = dict(SESSION, workspace={"current_dir": folder}, **(extra or {}))
             env = {k: v for k, v in os.environ.items() if k != "LC_ALL"}
-            env.update({"LANG": "pt_BR.UTF-8", "LC_NUMERIC": "pt_BR.UTF-8"})
+            env.update({"LANG": "pt_BR.UTF-8", "LC_NUMERIC": "pt_BR.UTF-8", "HOME": home})
             proc = subprocess.run(
                 [BASH, STATUSLINE], input=json.dumps(payload).encode("utf-8"),
                 capture_output=True, env=env, cwd=folder, timeout=60, check=False,
@@ -61,6 +66,16 @@ class StatusLineTest(unittest.TestCase):
     def test_effort_segment_when_thinking_is_on(self):
         text, _ = self.render({"thinking": {"enabled": True}, "effort": {"level": "high"}})
         self.assertIn("- Opus | high | 5h:", text)
+
+    def test_flag_file_hides_the_bar(self):
+        """Com ~/.claude/statusline.off a saida e a de erro ficam vazias.
+        With ~/.claude/statusline.off both stdout and stderr are empty."""
+        self.assertEqual(self.render(flag_file=True), ("", ""))
+
+    def test_bar_shows_without_flag_file(self):
+        """Sem o arquivo-sinal a barra aparece / Without the flag file the bar shows."""
+        text, _ = self.render(flag_file=False)
+        self.assertIn("- Opus | 5h:", text)
 
 
 if __name__ == "__main__":

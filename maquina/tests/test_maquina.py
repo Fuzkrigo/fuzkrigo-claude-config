@@ -214,6 +214,30 @@ class AgentesBashTest(ShellSandbox):
         self.assertNotIn("--env", args)
         self.assertNotIn("--rw-map", args)
 
+    def test_bar_off_creates_flag_file_even_without_claude_folder(self):
+        """barra-desliga cria o arquivo-sinal, e a pasta ~/.claude se faltar.
+        barra-desliga creates the flag file, and ~/.claude if it is missing."""
+        flag = self.home / ".claude" / "statusline.off"
+        for attempt in ("first", "again"):
+            with self.subTest(attempt=attempt):
+                proc = self.run_bash("barra-desliga")
+                self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
+                self.assertTrue(flag.is_file())
+
+    def test_bar_on_removes_flag_file(self):
+        """barra-liga apaga o arquivo-sinal / barra-liga removes the flag file."""
+        flag = self.home / ".claude" / "statusline.off"
+        flag.parent.mkdir()
+        flag.touch()
+        proc = self.run_bash("barra-liga")
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
+        self.assertFalse(flag.exists())
+
+    def test_bar_on_without_flag_file_is_silent(self):
+        """barra-liga sem o arquivo nao da erro / barra-liga without the file does not fail."""
+        proc = self.run_bash("barra-liga")
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "", ""))
+
 
 class ConfigFilesTest(unittest.TestCase):
     def load_toml(self, name):
