@@ -8,10 +8,10 @@ Escopo deliberadamente restrito a frases de reivindicacao de coautoria
 ("Co-authored-by: Claude", "Generated with Claude Code" etc), NAO a palavra
 "Claude"/"Anthropic" isolada - um bloqueio amplo quebraria a edicao de
 documentacao legitima sobre configuracao do proprio Claude Code (o
-repositorio fuzkrigo-claude-config incluido).
+repositorio fuzkrigo-ecossistema incluido).
 
 Excecao por caminho: dentro de ~/.claude (DOC_EXCEPTION_PATHS) e de qualquer
-pasta chamada exatamente fuzkrigo-claude-config (REPO_DIR_NAME, onde quer que
+pasta chamada exatamente fuzkrigo-ecossistema (REPO_DIR_NAME, onde quer que
 o repositorio esteja clonado), citar as frases proibidas e necessario para
 documentar a regra. Sem essa excecao o hook impede editar o texto que o
 define - foi exatamente o que aconteceu ao instalar esta versao: a anterior
@@ -19,7 +19,7 @@ barrou tanto o docstring quanto a propria lista de padroes. A excecao vale
 SO para as frases; emoji continua bloqueado em todo lugar.
 
 Path exception: inside ~/.claude and inside any folder named exactly
-fuzkrigo-claude-config, quoting the forbidden phrases is allowed, so the rule
+fuzkrigo-ecossistema, quoting the forbidden phrases is allowed, so the rule
 can be documented. Emoji stays blocked everywhere.
 """
 import json
@@ -50,11 +50,11 @@ DOC_EXCEPTION_PATHS = [
 ]
 # O repositorio e reconhecido pelo nome de uma pasta-ancestral, em qualquer
 # caminho, porque o clone pode morar em qualquer lugar da maquina. Nome
-# exato: "fuzkrigo-claude-config-old" nao conta. A comparacao usa
+# exato: "fuzkrigo-ecossistema-old" nao conta. A comparacao usa
 # os.path.normcase (no Windows, sem distinguir maiusculas).
 # The repository is recognized by the name of an ancestor folder, anywhere
 # on the machine. Exact name, compared with os.path.normcase.
-REPO_DIR_NAME = "fuzkrigo-claude-config"
+REPO_DIR_NAME = "fuzkrigo-ecossistema"
 
 EMOJI_RANGES = [
     (0x1F300, 0x1FAFF),

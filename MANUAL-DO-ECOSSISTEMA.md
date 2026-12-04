@@ -76,7 +76,7 @@ Sobre os hooks, que são a parte que ninguém pode desligar sem querer:
   algo, ele **pergunta** (não bloqueia): quem decide é você.
 - `check_style_prohibitions.py` — bloqueia emoji e frases que atribuem autoria do trabalho a uma
   ferramenta. Esse **bloqueia mesmo**, e é intencional. Tem uma exceção por caminho: dentro de
-  `~/.claude/` e de qualquer pasta chamada `fuzkrigo-claude-config` (este repositório, onde quer que
+  `~/.claude/` e de qualquer pasta chamada `fuzkrigo-ecossistema` (este repositório, onde quer que
   esteja clonado), citar as frases proibidas é permitido, porque é onde a regra precisa ser
   documentada. Emoji continua bloqueado em todo lugar — exceto os marcadores funcionais de status
   (ok, atenção, falha) dos relatórios dos agentes e da saída do motor, que não são decoração.
@@ -774,7 +774,7 @@ py -3 -m unittest discover -s hooks/tests -v      # Windows
 python3 -m unittest discover -s hooks/tests -v    # Linux/WSL
 ```
 
-São 50 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
+São 51 casos. Três deles comparam o hook de planejamento com o próprio motor e precisam do `node`
 no PATH, e os três da status line e os cinco do lançador `run-python.sh` precisam do `bash`; sem
 eles, ficam pulados (skip), não reprovados. No WSL, sem `node` instalado no Linux, os três de
 paridade com o motor ficam pulados.
