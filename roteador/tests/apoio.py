@@ -9,12 +9,28 @@ catalog rule has a case that fails.
 import copy
 import json
 import os
+import tempfile
 import tomllib
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 CAMINHO_CATALOGO = RAIZ / "roteador" / "catalogo.toml"
 CAMPOS_DE_CAMINHO = ("papel", "adendo")
+CAMINHO_NOS = RAIZ / "roteador" / "nos.toml"
+
+
+def _pode_criar_link_simbolico():
+    """No Windows, criar link exige privilégio; sem ele o caso é pulado.
+    On Windows, creating a link needs a privilege; without it the case is skipped."""
+    with tempfile.TemporaryDirectory() as pasta:
+        try:
+            os.symlink(Path(pasta) / "alvo", Path(pasta) / "link")
+        except (OSError, NotImplementedError):
+            return False
+    return True
+
+
+PODE_CRIAR_LINK = _pode_criar_link_simbolico()
 
 
 def dados_do_repositorio():
@@ -79,3 +95,33 @@ def montar_raiz(pasta, dados, ausentes=()):
         alvo.parent.mkdir(parents=True, exist_ok=True)
         alvo.write_text("# texto de teste / test text\n", encoding="utf-8", newline="\n")
     return raiz
+
+
+def dados_dos_nos():
+    """Cópia dos nós do repositório, pronta para alterar.
+    Copy of the repository nodes, ready to be changed."""
+    with CAMINHO_NOS.open("rb") as arquivo:
+        return copy.deepcopy(tomllib.load(arquivo))
+
+
+def toml_dos_nos(dados):
+    """Escreve os nós como TOML (um bloco por nó).
+    Writes the nodes as TOML (one block per node)."""
+    linhas = []
+    for nome, no in dados["nos"].items():
+        linhas.append(f"[nos.{json.dumps(nome)}]")
+        linhas.extend(f"{campo} = {_valor_toml(valor)}" for campo, valor in no.items())
+        linhas.append("")
+    for bloco in dados:
+        if bloco != "nos":
+            linhas.append(f"[{bloco}]")
+    return "\n".join(linhas)
+
+
+def gravar_nos(pasta, dados):
+    """Grava `roteador/nos.toml` na raiz temporária.
+    Writes `roteador/nos.toml` in the temporary root."""
+    destino = Path(pasta) / "roteador"
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / "nos.toml").write_text(toml_dos_nos(dados), encoding="utf-8", newline="\n")
+    return Path(pasta)
