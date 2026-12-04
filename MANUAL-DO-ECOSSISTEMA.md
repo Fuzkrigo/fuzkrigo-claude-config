@@ -789,7 +789,7 @@ A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 
 da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 32 do
 `agentes.bash` (atalhos e `gitc`) usam o `git` e precisam do `bash`; sem o `bash`, ficam pulados.
 
-O catálogo, os perfis e o protocolo de entrega da Orquestração v2 (`roteador/`) ficam na suíte própria, com 255 casos, rodada
+O catálogo, os perfis e o protocolo de entrega da Orquestração v2 (`roteador/`) ficam na suíte própria, com 267 casos, rodada
 a partir da raiz com `python3 -m unittest discover -s roteador/tests -t . -v` (`py -3` no Windows). O
 `-t .` é necessário porque a prova da linha de shell importa o `agentes.bash` e a base de testes da
 `maquina/`, e ela precisa do `bash`. O roteador ainda não roda (2d-4 em diante): por ora a pasta só
