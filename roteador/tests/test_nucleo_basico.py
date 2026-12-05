@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 
 from roteador import entrega, mensagens
+from roteador.estado import EstadoInvalido, EstadoRecusado
+from roteador.nucleo import INTERVALO_S
 from roteador.tests.falsos import Cenario, depois, invalida, metades, ok, silencio
 
 SEGURA = re.compile(r"[A-Za-z0-9 .,:/_-]+")
@@ -227,6 +229,26 @@ class EntregaEmDuasMetades(Base):
         self.assertFalse((self.c.git.worktree_da_issue() / ".orquestra/roteador/spec-analista-spec-issue-r1-erros-1.md").exists())
 
 
+class EntregaParadaPoucoTempo(Base):
+    def test_entrega_igual_em_duas_leituras_so_e_lida_depois_de_estabilidade_s(self):
+        # A entrega fica inteira e parada desde que o agente grava. As leituras seguintes veem o
+        # mesmo arquivo, mas com menos de estabilidade_s entre elas: ainda não vale ler.
+        # The delivery is whole and still from the moment the agent writes it. The next looks see
+        # the same file, but with less than estabilidade_s between them: not yet worth reading.
+        gravou = []
+
+        def grava_e_anota(fake, ctx):
+            gravou.append(fake.relogio.agora())
+            ok()(fake, ctx)
+
+        self.cenario(roteiro={("spec", "analista-spec", None, 1): grava_e_anota})
+        limite = self.c.grafo.limites.estabilidade_s
+        self.assertGreater(limite, INTERVALO_S)
+        self.c.rodar_ate("contrato")
+        lida_em = next(e["momento"] for e in self.c.eventos() if e["tipo"] == "entrega" and e["no"] == "spec")
+        self.assertGreaterEqual(lida_em - gravou[0], limite)
+
+
 class EntregaInvalida(Base):
     def test_uma_invalida_seguida_de_uma_valida_nao_conta_volta(self):
         self.cenario(roteiro={("executor", "backend", "T-001", 1): [invalida("{a"), ok()]})
@@ -275,6 +297,21 @@ class EntregaInvalida(Base):
         self.c.rodar_ate("juncao")
         self.assertInterfaceSemSobras()
         self.assertIsNone(self.c.roteador.dados["parada"])
+
+    def test_depois_de_mais_uma_chance_o_contador_zera_e_a_pergunta_so_volta_apos_outras_tres(self):
+        # Seis inválidas seguidas: a pergunta vem na 3a e na 6a, nunca na 4a ou na 5a.
+        # Six invalid in a row: the question comes at the 3rd and the 6th, never at the 4th or 5th.
+        invalidas = [invalida("{" + "a" * n) for n in range(1, 7)]
+        self.cenario(
+            roteiro={("executor", "backend", "T-001", 1): [*invalidas, ok()]},
+            respostas=[("Entregas inválidas", "mais_uma_chance")] * 2,
+        )
+        self.assertEqual(self.c.grafo.limites.erros_de_entrega_seguidos, 3)
+        self.c.rodar_ate("juncao")
+        sequencia = [e["tipo"] for e in self.c.eventos() if e["tipo"] in ("entrega_invalida", "pergunta")]
+        self.assertEqual(sequencia, ["entrega_invalida"] * 2 + ["pergunta"] + ["entrega_invalida"] * 3
+                         + ["pergunta", "entrega_invalida"])
+        self.assertInterfaceSemSobras()
 
 
 class VoltasEsgotadas(Base):
@@ -333,14 +370,20 @@ class PrazoEstourado(Base):
         self.assertTrue(self.c.adaptador.janelas["j1"]["aberta"])
 
     def test_o_prazo_conta_da_ultima_mensagem_e_nao_da_abertura(self):
-        # o QA abre em testes-aceite e recebe a conferência depois: o prazo da conferência
-        # conta dessa mensagem. / the QA opens at testes-aceite and gets the check later: the
-        # check's deadline counts from that message.
+        # O QA abre em testes-aceite e só recebe a conferência depois que o executor leva 1200 s.
+        # Da abertura até a entrega passam 2600 s, mais que os 40 min do QA; da mensagem, só 1400 s.
+        # Sem a janela guardar o momento da última mensagem, o prazo estouraria sem motivo.
+        # The QA opens at testes-aceite and only gets the check after the executor takes 1200 s.
+        # From the opening to the delivery it is 2600 s, over the QA's 40 min; from the message,
+        # only 1400 s. If the window did not keep the last message time, the deadline would pass
+        # for no reason.
         self.cenario(roteiro={
-            ("testes-aceite", "qa", None, 1): ok(),
+            ("executor", "backend", "T-001", 1): depois(1200, ok()),
             ("conferencia", "qa", None, 2): depois(1400, ok()),
         })
-        self.c.relogio.avancar(0)
+        prazo_s = self.c.catalogo["qa"].prazo_min * 60
+        self.assertGreater(1200 + 1400, prazo_s)
+        self.assertLess(1400 + 2 * self.c.grafo.limites.estabilidade_s, prazo_s)
         self.c.rodar_ate("revisao")
         self.assertEqual(self.c.interface.perguntadas, [])
 
@@ -358,9 +401,62 @@ class FaixasPerigosas(Base):
     def test_worktree_de_faixa_que_contem_o_estado_e_recusada(self):
         self.cenario()
         self.c.git.preparar_faixas = lambda plano: {f: self.c.estado.pasta.parent for f in plano.faixas}
-        from roteador.estado import EstadoRecusado
         with self.assertRaises(EstadoRecusado):
             self.c.rodar_ate("juncao")
+
+    def test_na_volta_a_pasta_que_contem_o_estado_e_recusada(self):
+        self.cenario(roteiro={
+            ("conferencia", "qa", None, 2): ok(status="reprovado", devolver_para=["T-002"]),
+        })
+        self.c.git.preparar_volta = lambda faixa: self.c.estado.pasta.parent
+        with self.assertRaises(EstadoRecusado):
+            self.c.rodar_ate("revisao")
+        faixa = self.c.roteador.dados["faixas"]["api"]
+        self.assertEqual(faixa["worktree"], str(self.c.git.raiz / "faixa-api"))
+
+    def test_faixas_diferentes_das_do_plano_levantam_erro_e_nao_registram_nada(self):
+        trocas = {
+            "faltando": lambda pastas: {"api": pastas["api"]},
+            "sobrando": lambda pastas: {**pastas, "extra": pastas["api"]},
+        }
+        for nome, troca in trocas.items():
+            with self.subTest(nome):
+                self.cenario()
+                original = self.c.git.preparar_faixas
+                self.c.git.preparar_faixas = lambda plano, original=original, troca=troca: troca(original(plano))
+                with self.assertRaisesRegex(RuntimeError, "faixas diferentes das do plano"):
+                    self.c.rodar_ate("juncao")
+                self.assertEqual(self.c.roteador.dados["faixas"], {})
+
+
+class EstadoDeOutraOrigem(Base):
+    """I7: o estado gravado só vale para a issue, o repositório e a worktree que o gravaram.
+    I7: the recorded state is only valid for the issue, repository and worktree that wrote it."""
+
+    def setUp(self):
+        self.cenario()
+        self.c.estado.gravar(self.c.roteador.dados)
+
+    def regravar(self, **campos):
+        self.c.estado.gravar({**self.c.estado.ler(), **campos})
+
+    def test_o_estado_da_mesma_origem_e_aceito(self):
+        self.assertEqual(self.c.novo_roteador().dados, self.c.roteador.dados)
+
+    def test_estado_de_outra_issue_e_recusado(self):
+        self.regravar(issue="43")
+        with self.assertRaisesRegex(EstadoInvalido, "outra issue"):
+            self.c.novo_roteador()
+
+    def test_estado_de_outro_repositorio_e_recusado(self):
+        self.regravar(repo="outro-repositorio")
+        with self.assertRaisesRegex(EstadoInvalido, "outro repositório"):
+            self.c.novo_roteador()
+
+    def test_estado_de_outra_worktree_e_recusado(self):
+        self.c.git.issue = self.c.git.raiz / "outra-worktree"
+        with self.assertRaisesRegex(EstadoInvalido, "outra worktree"):
+            self.c.novo_roteador()
 
 
 class AindaNaoImplementado(Base):
