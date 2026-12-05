@@ -789,12 +789,16 @@ A configuração da máquina versionada (`maquina/`) tem a suíte própria, com 
 da raiz com `python3 -m unittest discover -s maquina/tests -v` (`py -3` no Windows). Os 32 do
 `agentes.bash` (atalhos e `gitc`) usam o `git` e precisam do `bash`; sem o `bash`, ficam pulados.
 
-O catálogo, os perfis e o protocolo de entrega da Orquestração v2 (`roteador/`) ficam na suíte própria, com 267 casos, rodada
+O catálogo, os perfis e o protocolo de entrega da Orquestração v2 (`roteador/`) ficam na suíte própria, com 447 casos, rodada
 a partir da raiz com `python3 -m unittest discover -s roteador/tests -t . -v` (`py -3` no Windows). O
 `-t .` é necessário porque a prova da linha de shell importa o `agentes.bash` e a base de testes da
-`maquina/`, e ela precisa do `bash`. O roteador ainda não roda (2d-4 em diante): por ora a pasta só
-traz o catálogo de agentes, a montagem do texto e da linha de comando de cada um, e o protocolo de
-entrega (a limpeza de texto, os nós que recebem entrega e a leitura e validação do JSON do agente).
+`maquina/`, e ela precisa do `bash`. A pasta traz o catálogo de agentes, a montagem do texto e da linha de comando de cada um, o protocolo
+de entrega (a limpeza de texto, os nós que recebem entrega e a leitura e validação do JSON do agente)
+e o núcleo do roteador (decisões e estado): escrita segura em pasta de agente, estado da
+issue fora da caixa, o grafo como dado (`grafo.toml`), as mensagens, as interfaces e o núcleo com o
+caminho feliz, as voltas, a entrega inválida e os prazos. O roteador ainda não abre janela de verdade
+(2d-5), não mexe em git nem roda o Gate (2d-6) e não tem os pedidos, o bloqueio, a retomada e a issue
+inteira (2d-4b).
 `python3 -m roteador.linha <agente> ...` mostra a linha de um agente.
 
 No GitHub, o workflow `.github/workflows/testes.yml` roda as quatro suítes a cada push na `main` e

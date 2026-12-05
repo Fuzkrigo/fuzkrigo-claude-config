@@ -53,7 +53,7 @@ def tem_controle(texto):
     )
 
 
-def _e_link(caminho, info):
+def e_link(caminho, info):
     """Link simbólico, ou junção no Windows / Symlink, or junction on Windows."""
     if stat.S_ISLNK(info.st_mode):
         return True
@@ -78,7 +78,7 @@ def _conferir_pasta(worktree, rotulo):
     info = _estado(caminho, rotulo, None)
     if info is None:
         raise Recusa("arquivo", f"{rotulo} nao existe; crie a pasta e grave a entrega nela")
-    if _e_link(caminho, info):
+    if e_link(caminho, info):
         raise Recusa("arquivo", f"{rotulo} e um link simbolico; grave a entrega numa pasta comum")
     if not stat.S_ISDIR(info.st_mode):
         raise Recusa("arquivo", f"{rotulo} nao e uma pasta; grave a entrega numa pasta comum")
@@ -104,7 +104,7 @@ def _ler_bytes(worktree, relativo):
     info = _estado(caminho, relativo, None)
     if info is None:
         raise Recusa("arquivo", f"a entrega nao existe em {relativo}; grave nesse caminho")
-    if _e_link(caminho, info) or not stat.S_ISREG(info.st_mode):
+    if e_link(caminho, info) or not stat.S_ISREG(info.st_mode):
         raise Recusa(
             "arquivo", f"{relativo} e um link simbolico ou nao e arquivo comum; grave um arquivo comum",
         )
@@ -198,7 +198,7 @@ def _problema_no_disco(worktree, valor):
             return recusa.mensagem
         if info is None:
             return "o arquivo nao existe; grave o .md antes da entrega"
-        if _e_link(atual, info):
+        if e_link(atual, info):
             return f"{'/'.join(partes[:indice + 1])} e um link simbolico; use arquivo e pastas comuns"
         ultimo = indice == len(partes) - 1
         if ultimo and not stat.S_ISREG(info.st_mode):
