@@ -1,0 +1,375 @@
+"""Testes do núcleo do roteador, parte básica (briefing 2d-4a, R1 a R8).
+Tests for the router core, basic part (briefing 2d-4a, R1 to R8).
+
+Cada caso roda uma issue com os falsos de `falsos.py`: adaptador, agentes de roteiro,
+git, planejador, interface com respostas programadas e relógio que só anda quando mandam.
+Each case runs an issue with the fakes of `falsos.py`: adapter, scripted agents, git,
+planner, interface with programmed answers and a clock that only moves when told to.
+"""
+import re
+import unittest
+from pathlib import Path
+
+from roteador import entrega, mensagens
+from roteador.tests.falsos import Cenario, depois, invalida, metades, ok, silencio
+
+SEGURA = re.compile(r"[A-Za-z0-9 .,:/_-]+")
+ATE_A_CONFERENCIA = [
+    "spec", "contrato", "tarefas", "validar-faixas", "testes-aceite", "executores", "juncao",
+    "conferencia",
+]
+
+
+class Base(unittest.TestCase):
+    def cenario(self, **argumentos):
+        self.c = Cenario(self, **argumentos)
+        return self.c
+
+    def arquivo(self, pasta, relativo):
+        return (Path(pasta) / relativo).read_text(encoding="utf-8")
+
+    def assertInterfaceSemSobras(self):
+        self.assertEqual(self.c.interface.respostas, [])
+
+    def assertLinhasSeguras(self):
+        for linha in self.c.adaptador.linhas:
+            self.assertRegex(linha, SEGURA)
+            self.assertTrue(SEGURA.fullmatch(linha), linha)
+            self.assertNotIn("RESUMO-", linha)
+
+
+class CaminhoFeliz(Base):
+    def setUp(self):
+        self.cenario().rodar_ate("revisao")
+        self.ops = self.c.adaptador.operacoes
+
+    def test_etapas_na_ordem_do_grafo_com_um_snapshot_antes_de_cada_uma(self):
+        self.assertEqual(self.c.snapshots(), ATE_A_CONFERENCIA)
+
+    def test_o_plano_e_lido_uma_vez_e_as_faixas_preparadas_uma_vez(self):
+        self.assertEqual(self.c.planejador.chamadas, [self.c.git.worktree_da_issue()])
+        self.assertEqual([i for i in self.c.git.log if i[0] == "preparar_faixas"],
+                         [("preparar_faixas", ("api", "tela"))])
+
+    def test_cada_agente_do_no_abre_com_rodada_1_e_o_qa_reaproveita_a_janela(self):
+        titulos = [op[2] for op in self.ops if op[0] == "abrir"]
+        self.assertEqual(titulos, [
+            "42-spec-analista-spec", "42-contrato-arquiteto", "42-tarefas-orquestrador",
+            "42-testes-aceite-qa", "42-executor-backend-T-001", "42-executor-frontend-T-003",
+        ])
+        abertura_do_qa = next(op[1] for op in self.ops if op[0] == "abrir" and op[2].endswith("-qa"))
+        conferencia = [op for op in self.ops if op[0] == "digitar" and "conferencia-qa" in op[2]]
+        self.assertEqual([op[1] for op in conferencia], [abertura_do_qa])
+
+    def test_as_faixas_abrem_em_paralelo_antes_de_qualquer_mensagem_de_executor(self):
+        abertas = [i for i, op in enumerate(self.ops) if op[0] == "abrir" and "executor" in op[2]]
+        self.assertEqual(abertas[1] - abertas[0], 1)
+        primeira = next(i for i, op in enumerate(self.ops) if op[0] == "digitar")
+        self.assertGreater(primeira, abertas[1])
+
+    def test_a_tarefa_seguinte_da_faixa_vai_por_mensagem_para_a_mesma_janela(self):
+        backend = next(op[1] for op in self.ops if op[0] == "abrir" and op[2].endswith("backend-T-001"))
+        mensagens_do_backend = [op for op in self.ops if op[0] == "digitar" and op[1] == backend]
+        self.assertEqual(len(mensagens_do_backend), 1)
+        self.assertIn("executor-backend-T-002-r1.md", mensagens_do_backend[0][2])
+
+    def test_cada_executor_trabalha_na_worktree_da_propria_faixa(self):
+        pastas = {self.c.adaptador.janelas[op[1]]["titulo"]: self.c.adaptador.janelas[op[1]]["pasta"]
+                  for op in self.ops if op[0] == "abrir"}
+        self.assertEqual(pastas["42-executor-backend-T-001"], self.c.git.raiz / "faixa-api")
+        self.assertEqual(pastas["42-executor-frontend-T-003"], self.c.git.raiz / "faixa-tela")
+        self.assertEqual(pastas["42-spec-analista-spec"], self.c.git.worktree_da_issue())
+
+    def test_o_arquivo_de_instrucao_cita_entradas_e_o_caminho_da_entrega(self):
+        texto = self.arquivo(self.c.git.raiz / "faixa-api", ".orquestra/roteador/executor-backend-T-001-r1.md")
+        self.assertIn("- spec.md", texto)
+        self.assertIn(entrega.caminho_entrega("executor", "backend", "T-001", 1), texto)
+
+    def test_conferencia_de_cada_faixa_depois_de_cada_tarefa_concluida(self):
+        confere = [i for i in self.c.git.log if i[0] == "conferir_faixa"]
+        self.assertEqual(sorted(confere), sorted([
+            ("conferir_faixa", "api", ("T-001",)), ("conferir_faixa", "api", ("T-001", "T-002")),
+            ("conferir_faixa", "tela", ("T-003",)),
+        ]))
+
+    def test_rodadas_por_agente_e_tarefa(self):
+        d = self.c.roteador.dados
+        self.assertEqual(d["rodadas"]["qa|"], 2)
+        self.assertEqual(d["rodadas"]["backend|T-002"], 1)
+        self.assertEqual(d["voltas"], {})
+
+    def test_toda_linha_digitada_e_toda_abertura_ficam_na_lista_segura(self):
+        self.assertGreaterEqual(len(self.c.adaptador.linhas), 8)
+        self.assertLinhasSeguras()
+
+    def test_os_eventos_registram_etapas_aberturas_e_entregas(self):
+        tipos = [e["tipo"] for e in self.c.eventos()]
+        for tipo in ("etapa", "abriu", "digitou", "entrega"):
+            self.assertIn(tipo, tipos)
+        entrega_do_qa = next(e for e in self.c.eventos() if e["tipo"] == "entrega" and e["no"] == "conferencia")
+        self.assertEqual(entrega_do_qa["status"], "aprovado")
+
+
+class EstadoGravadoACadaDecisao(Base):
+    def test_o_estado_em_disco_e_sempre_o_da_memoria(self):
+        self.cenario()
+        for _ in range(400):
+            if self.c.roteador.etapa == "revisao":
+                break
+            self.c.roteador.passo()
+            self.assertEqual(self.c.estado.ler(), self.c.roteador.dados)
+        self.assertEqual(self.c.roteador.etapa, "revisao")
+
+    def test_o_estado_novo_nasce_na_primeira_etapa_do_grafo(self):
+        self.cenario()
+        self.assertEqual(self.c.roteador.etapa, "spec")
+        self.assertEqual(self.c.roteador.fase, "inicio")
+
+
+class VoltaDaConferencia(Base):
+    def setUp(self):
+        self.cenario(roteiro={
+            ("conferencia", "qa", None, 2): ok(status="reprovado", devolver_para=["T-002"]),
+        })
+        self.c.rodar_ate("revisao")
+
+    def test_recomeca_pelo_executor_junta_e_confere_de_novo(self):
+        self.assertEqual(self.c.snapshots(), [*ATE_A_CONFERENCIA, "executores", "juncao", "conferencia"])
+
+    def test_so_a_faixa_da_tarefa_devolvida_volta(self):
+        self.assertEqual([i for i in self.c.git.log if i[0] == "preparar_volta"], [("preparar_volta", "api")])
+        self.assertEqual(self.c.roteador.dados["voltas"], {"T-002": 1})
+
+    def test_o_executor_recebe_a_tarefa_com_o_relatorio_na_mesma_janela_e_rodada_nova(self):
+        self.assertIn(("backend", "T-002", 2), [(a, t, r) for _, a, t, r in self.c.adaptador.agentes])
+        texto = self.arquivo(self.c.git.raiz / "faixa-api", ".orquestra/roteador/executor-backend-T-002-r2.md")
+        relatorio = self.c.git.worktree_da_issue() / ".orquestra/detalhes/conferencia-qa-issue-r2.md"
+        self.assertIn(f"- {relatorio}", texto)
+        self.assertIn("voltou", texto)
+
+    def test_so_a_tarefa_devolvida_e_refeita(self):
+        refeitas = [(a, t, r) for _, a, t, r in self.c.adaptador.agentes if a in ("backend", "frontend")]
+        self.assertEqual(sorted(refeitas), [("backend", "T-001", 1), ("backend", "T-002", 1),
+                                             ("backend", "T-002", 2), ("frontend", "T-003", 1)])
+
+    def test_o_qa_confere_de_novo_na_rodada_3(self):
+        self.assertIn(("conferencia", "qa", None, 3), self.c.adaptador.agentes)
+
+    def test_a_conferencia_da_faixa_na_volta_so_olha_a_tarefa_refeita(self):
+        confere = [i for i in self.c.git.log if i[0] == "conferir_faixa" and i[1] == "api"]
+        self.assertEqual(confere[-1], ("conferir_faixa", "api", ("T-002",)))
+
+    def test_linhas_digitadas_seguem_seguras(self):
+        self.assertLinhasSeguras()
+
+
+class VoltaParaOutraWorktree(Base):
+    def test_se_o_git_troca_a_pasta_da_faixa_a_janela_antiga_e_registrada_e_uma_nova_abre(self):
+        self.cenario(roteiro={
+            ("conferencia", "qa", None, 2): ok(status="reprovado", devolver_para=["T-002"]),
+        })
+        nova = self.c.git.raiz / "faixa-api-nova"
+        nova.mkdir()
+        self.c.git.preparar_volta = lambda faixa: nova
+        self.c.rodar_ate("revisao")
+        abrir = [op for op in self.c.adaptador.operacoes if op[0] == "abrir"]
+        self.assertEqual(sum(op[2].endswith("backend-T-002") for op in abrir), 1)
+        self.assertEqual(len([e for e in self.c.eventos() if e["tipo"] == "janela_abandonada"]), 1)
+        self.assertEqual(self.c.adaptador.janelas[abrir[-1][1]]["pasta"], nova)
+
+
+class VoltaDaRevisao(Base):
+    def test_depois_da_volta_o_trabalho_recomeca_na_conferencia_e_nao_na_revisao(self):
+        self.cenario(roteiro={
+            ("revisao", "code-reviewer", None, 1): ok(status="reprovado", devolver_para=["T-003"]),
+        })
+        self.c.rodar_ate("seguranca")
+        self.assertEqual(self.c.snapshots()[-6:],
+                         ["conferencia", "revisao", "executores", "juncao", "conferencia", "revisao"])
+        self.assertEqual(self.c.roteador.dados["voltas"], {"T-003": 1})
+        self.assertEqual([i for i in self.c.git.log if i[0] == "preparar_volta"], [("preparar_volta", "tela")])
+
+
+class FaixaComArquivoForaDaLista(Base):
+    def setUp(self):
+        self.cenario()
+        self.c.git.problemas["api"] = [["arquivo fora da lista: src/x.py\x1b[31m", "teste do QA alterado"]]
+        self.c.rodar_ate("revisao")
+
+    def test_a_tarefa_volta_ao_executor_contando_volta(self):
+        self.assertEqual(self.c.roteador.dados["voltas"], {"T-001": 1})
+        self.assertIn(("backend", "T-001", 2), [(a, t, r) for _, a, t, r in self.c.adaptador.agentes])
+
+    def test_o_relatorio_da_faixa_e_gravado_limpo_e_citado(self):
+        relatorio = self.arquivo(self.c.git.raiz / "faixa-api",
+                                 ".orquestra/roteador/executor-backend-T-001-r1-faixa.md")
+        self.assertIn("arquivo fora da lista: src/x.py", relatorio)
+        self.assertIn("teste do QA alterado", relatorio)
+        self.assertNotIn("\x1b", relatorio)
+        instrucao = self.arquivo(self.c.git.raiz / "faixa-api", ".orquestra/roteador/executor-backend-T-001-r2.md")
+        self.assertIn("- .orquestra/roteador/executor-backend-T-001-r1-faixa.md", instrucao)
+
+    def test_nao_prepara_volta_porque_o_executor_corrige_no_mesmo_lugar(self):
+        self.assertEqual([i for i in self.c.git.log if i[0] == "preparar_volta"], [])
+
+    def test_a_segunda_conferencia_da_faixa_passa_e_o_trabalho_segue(self):
+        confere = [i for i in self.c.git.log if i[0] == "conferir_faixa" and i[1] == "api"]
+        self.assertEqual(confere[:2], [("conferir_faixa", "api", ("T-001",))] * 2)
+
+
+class EntregaEmDuasMetades(Base):
+    def test_nao_conta_erro_e_nao_digita_nada_extra(self):
+        self.cenario(roteiro={("spec", "analista-spec", None, 1): metades()})
+        self.c.rodar_ate("contrato")
+        self.assertEqual([e for e in self.c.eventos() if e["tipo"] == "entrega_invalida"], [])
+        self.assertEqual(self.c.roteador.dados["erros_de_entrega"], {})
+        self.assertEqual([op for op in self.c.adaptador.operacoes if op[0] == "digitar"], [])
+        self.assertFalse((self.c.git.worktree_da_issue() / ".orquestra/roteador/spec-analista-spec-issue-r1-erros-1.md").exists())
+
+
+class EntregaInvalida(Base):
+    def test_uma_invalida_seguida_de_uma_valida_nao_conta_volta(self):
+        self.cenario(roteiro={("executor", "backend", "T-001", 1): [invalida("{a"), ok()]})
+        self.c.rodar_ate("juncao")
+        d = self.c.roteador.dados
+        self.assertEqual(d["voltas"], {})
+        self.assertEqual(d["rodadas"]["backend|T-001"], 1)
+        self.assertEqual(d["erros_de_entrega"]["executor-api"], 0)
+        faixa = self.c.git.raiz / "faixa-api"
+        erros = self.arquivo(faixa, ".orquestra/roteador/executor-backend-T-001-r1-erros-1.md")
+        self.assertTrue(erros.startswith(entrega.TITULO_DOS_ERROS))
+        rodada = mensagens.Rodada("42", "executor", "backend", "T-001", 1)
+        digitadas = [op[2] for op in self.c.adaptador.operacoes if op[0] == "digitar" and "T-001" in op[2]]
+        self.assertEqual(digitadas, [mensagens.linha_de_erros(rodada, 1)])
+        self.assertEqual(len([e for e in self.c.eventos() if e["tipo"] == "entrega_invalida"]), 1)
+        self.assertLinhasSeguras()
+
+    def test_a_mesma_versao_invalida_nao_gera_um_segundo_erro(self):
+        self.cenario(roteiro={("executor", "backend", "T-001", 1): [invalida("{a"), silencio(), ok()]})
+        self.c.rodar_ate("executores")
+        for _ in range(60):
+            self.c.roteador.passo()
+        self.assertEqual(len([e for e in self.c.eventos() if e["tipo"] == "entrega_invalida"]), 1)
+
+    def test_tres_invalidas_seguidas_chamam_o_usuario_e_mais_uma_chance_segue(self):
+        self.cenario(
+            roteiro={("executor", "backend", "T-001", 1): [invalida("{a"), invalida("{bb"), invalida("{ccc"), ok()]},
+            respostas=[("Entregas inválidas", "mais_uma_chance")],
+        )
+        self.c.rodar_ate("juncao")
+        titulo, linhas, opcoes = self.c.interface.perguntadas[0]
+        self.assertEqual(list(opcoes), ["mais_uma_chance", "parar"])
+        self.assertTrue(any("T-001" in linha for linha in linhas))
+        self.assertEqual(self.c.roteador.dados["voltas"], {})
+        self.assertInterfaceSemSobras()
+
+    def test_tres_invalidas_e_parar_encerra_e_rodar_de_novo_pergunta_outra_vez(self):
+        self.cenario(
+            roteiro={("executor", "backend", "T-001", 1): [invalida("{a"), invalida("{bb"), invalida("{ccc"), ok()]},
+            respostas=[("Entregas inválidas", "parar"), ("Entregas inválidas", "mais_uma_chance")],
+        )
+        self.assertEqual(self.c.roteador.rodar(), "parada")
+        self.assertIsNotNone(self.c.roteador.dados["parada"])
+        self.assertEqual(self.c.estado.ler()["parada"], self.c.roteador.dados["parada"])
+        self.c.roteador.liberar()
+        self.c.rodar_ate("juncao")
+        self.assertInterfaceSemSobras()
+        self.assertIsNone(self.c.roteador.dados["parada"])
+
+
+class VoltasEsgotadas(Base):
+    ROTEIRO = {("conferencia", "qa", None, r): ok(status="reprovado", devolver_para=["T-002"]) for r in (2, 3, 4, 5)}
+
+    def test_a_quarta_volta_chama_o_usuario_e_mais_uma_volta_sobe_o_limite(self):
+        self.cenario(roteiro=self.ROTEIRO, respostas=[("Voltas esgotadas", "mais_uma_volta")])
+        self.c.rodar_ate("revisao")
+        d = self.c.roteador.dados
+        self.assertEqual(d["voltas"], {"T-002": 4})
+        self.assertEqual(d["limites_extra"], {"T-002": 1})
+        titulo, linhas, opcoes = self.c.interface.perguntadas[0]
+        self.assertEqual(list(opcoes), ["mais_uma_volta", "parar"])
+        self.assertTrue(any("T-002" in linha for linha in linhas))
+        self.assertInterfaceSemSobras()
+
+    def test_tres_voltas_passam_sem_perguntar(self):
+        self.cenario(roteiro={k: v for k, v in self.ROTEIRO.items() if k[3] < 5})
+        self.c.rodar_ate("revisao")
+        self.assertEqual(self.c.roteador.dados["voltas"], {"T-002": 3})
+        self.assertEqual(self.c.interface.perguntadas, [])
+
+    def test_parar_nao_conta_a_quarta_volta_e_encerra(self):
+        self.cenario(roteiro=self.ROTEIRO, respostas=[("Voltas esgotadas", "parar")])
+        self.assertEqual(self.c.roteador.rodar(), "parada")
+        self.assertEqual(self.c.roteador.dados["voltas"], {"T-002": 3})
+        self.assertEqual(self.c.roteador.etapa, "conferencia")
+
+
+class PrazoEstourado(Base):
+    def test_estourou_esperar_e_depois_entrega(self):
+        self.cenario(
+            roteiro={("spec", "analista-spec", None, 1): depois(1600, ok())},
+            respostas=[("Prazo", "esperar")],
+        )
+        self.c.rodar_ate("contrato")
+        titulo, linhas, opcoes = self.c.interface.perguntadas[0]
+        self.assertEqual(list(opcoes), ["esperar", "parar"])
+        self.assertTrue(any("analista-spec" in linha for linha in linhas))
+        self.assertInterfaceSemSobras()
+        self.assertEqual(len([e for e in self.c.eventos() if e["tipo"] == "prazo"]), 1)
+        self.assertFalse(any(op[0] == "fechar" for op in self.c.adaptador.operacoes))
+
+    def test_antes_do_prazo_nao_pergunta(self):
+        self.cenario(roteiro={("spec", "analista-spec", None, 1): depois(1400, ok())})
+        self.c.rodar_ate("contrato")
+        self.assertEqual(self.c.interface.perguntadas, [])
+
+    def test_estourou_e_parar_nunca_fecha_a_janela(self):
+        self.cenario(
+            roteiro={("spec", "analista-spec", None, 1): silencio()},
+            respostas=[("Prazo", "parar")],
+        )
+        self.assertEqual(self.c.roteador.rodar(), "parada")
+        self.assertFalse(any(op[0] == "fechar" for op in self.c.adaptador.operacoes))
+        self.assertTrue(self.c.adaptador.janelas["j1"]["aberta"])
+
+    def test_o_prazo_conta_da_ultima_mensagem_e_nao_da_abertura(self):
+        # o QA abre em testes-aceite e recebe a conferência depois: o prazo da conferência
+        # conta dessa mensagem. / the QA opens at testes-aceite and gets the check later: the
+        # check's deadline counts from that message.
+        self.cenario(roteiro={
+            ("testes-aceite", "qa", None, 1): ok(),
+            ("conferencia", "qa", None, 2): depois(1400, ok()),
+        })
+        self.c.relogio.avancar(0)
+        self.c.rodar_ate("revisao")
+        self.assertEqual(self.c.interface.perguntadas, [])
+
+
+class JanelaNaoPronta(Base):
+    def test_so_digita_quando_o_adaptador_diz_que_esta_pronto(self):
+        self.cenario()
+        self.c.adaptador.nao_prontos = 3
+        self.c.rodar_ate("revisao")
+        self.assertEqual(self.c.adaptador.nao_prontos, 0)
+        self.assertEqual(self.c.roteador.dados["voltas"], {})
+
+
+class FaixasPerigosas(Base):
+    def test_worktree_de_faixa_que_contem_o_estado_e_recusada(self):
+        self.cenario()
+        self.c.git.preparar_faixas = lambda plano: {f: self.c.estado.pasta.parent for f in plano.faixas}
+        from roteador.estado import EstadoRecusado
+        with self.assertRaises(EstadoRecusado):
+            self.c.rodar_ate("juncao")
+
+
+class AindaNaoImplementado(Base):
+    def test_o_que_e_do_2d_4b_falha_claro_em_vez_de_seguir_errado(self):
+        from roteador.nucleo import NaoImplementado
+        self.cenario(roteiro={("spec", "analista-spec", None, 1): ok(status="precisa_de_voce")})
+        with self.assertRaises(NaoImplementado):
+            self.c.rodar_ate("contrato")
+
+
+if __name__ == "__main__":
+    unittest.main()
