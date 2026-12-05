@@ -1,0 +1,86 @@
+# Grafo de cada issue como dado (briefing 2d-4, seção 1.3; desenho, seção 5).
+# The graph of each issue as data (briefing 2d-4, section 1.3; design, section 5).
+#
+# tipo: agente (um nó do nos.toml), roteador (o próprio roteador executa) ou voce
+#       (o roteador pergunta ao usuário). / agente (a nos.toml node), roteador (the
+#       router itself runs it) or voce (the router asks the user).
+# condicao: a etapa só roda depois de uma pergunta ao usuário (D3).
+#       / the step only runs after a question to the user (D3).
+
+ordem = [
+  "spec", "contrato", "tarefas", "validar-faixas", "testes-aceite", "executores",
+  "juncao", "conferencia", "revisao", "seguranca", "docstrings", "documentacao",
+  "gate", "commits",
+]
+
+# Etapa em que o trabalho recomeça depois de uma volta (depois da junção).
+# Step where work restarts after a give-back (after the join).
+recomeco = "conferencia"
+
+[limites]
+voltas_por_tarefa = 3
+erros_de_entrega_seguidos = 3
+rodadas_com_pedido = 2
+reprovacoes_para_consulta = 2
+estabilidade_s = 3
+
+# Fechamento das janelas: executores quando esta etapa aprova; os agentes da lista
+# no fim da issue; os demais quando a entrega final do nó é aceita.
+# Window closing: executors when this step approves; the listed agents at the end of
+# the issue; all others when the node's final delivery is accepted.
+[fechamento]
+executores_ao_aprovar = "conferencia"
+fim_da_issue = ["orquestrador", "qa"]
+
+[etapas.spec]
+tipo = "agente"
+no = "spec"
+
+[etapas.contrato]
+tipo = "agente"
+no = "contrato"
+
+[etapas.tarefas]
+tipo = "agente"
+no = "tarefas"
+
+[etapas.validar-faixas]
+tipo = "voce"
+
+[etapas.testes-aceite]
+tipo = "agente"
+no = "testes-aceite"
+
+[etapas.executores]
+tipo = "agente"
+no = "executor"
+
+[etapas.juncao]
+tipo = "roteador"
+
+[etapas.conferencia]
+tipo = "agente"
+no = "conferencia"
+
+[etapas.revisao]
+tipo = "agente"
+no = "revisao"
+
+[etapas.seguranca]
+tipo = "agente"
+no = "seguranca"
+
+[etapas.docstrings]
+tipo = "agente"
+no = "docstrings"
+
+[etapas.documentacao]
+tipo = "agente"
+no = "documentacao"
+condicao = "pergunta"
+
+[etapas.gate]
+tipo = "roteador"
+
+[etapas.commits]
+tipo = "voce"
